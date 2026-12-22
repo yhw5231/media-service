@@ -638,6 +638,27 @@ def normalize(vinfo: dict, account: dict, vid: str, defn: str, cid: str = "") ->
     from . import quality_ladder as _ql
 
     facts = _ql.summarize(vinfo.get("defn_list") or [], requested=defn, served=served or "")
+    # 本次实际签发的档位是已证实可用的那一档（直链由上游本次返回）。summarize 在
+    # 只传声明侧时把 available 留空，若此处不落账，SVIP 请求 uhd 已成功仍会得到
+    # available_4k=[]、svip_required=["uhd","suhd"]，客户端/排障会误以为没拿到 4K。
+    if served:
+        chosen_fn = str(chosen.get("fn") or next((u.get("fn") for u in urls if u.get("defn") == served), "") or "")
+        chosen_vkey = str(chosen.get("fvkey") or next((u.get("vkey") for u in urls if u.get("defn") == served), "") or "")
+        for tier in list(facts.get("all_defns") or []) + list(facts.get("defn_list") or []):
+            if tier.get("defn") != served:
+                continue
+            tier["available"] = True
+            if chosen_url:
+                tier["url"] = chosen_url
+            if chosen_fn:
+                tier["fn"] = chosen_fn
+            if chosen_vkey:
+                tier["vkey"] = chosen_vkey
+        four_k = list(facts.get("four_k_defns") or [])
+        if served in four_k:
+            facts["available_4k"] = [served]
+            facts["svip_required"] = [d for d in four_k if d != served]
+            facts["has_4k"] = True
 
     return {
         "vid": vid or chosen.get("vid"),
@@ -667,6 +688,7 @@ def normalize(vinfo: dict, account: dict, vid: str, defn: str, cid: str = "") ->
         "four_k_defns": facts.get("four_k_defns") or [],
         "available_4k": facts.get("available_4k") or [],
         "svip_required": facts.get("svip_required") or [],
+        "has_4k": bool(facts.get("has_4k")),
         "tiers_detail": facts["tiers_detail"],
         "declared_defns": facts["declared_defns"],
         "available_defns": facts["available_defns"],

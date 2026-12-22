@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from typing import Any
 
@@ -60,6 +61,54 @@ HOST = "https://vv.video.qq.com/getvinfo"
 UA_APP = "qqlive"
 
 DEFAULT_GUID = "0123456789abcdef0123456789abcdef"
+
+# ---------------------------------------------------------------------------
+# 官方 VOD `getvinfo` 的客户端能力上报
+# ---------------------------------------------------------------------------
+# 来源：官方手机包 tvkplayer 9.04.x 的 VOD feature（androguard 反编译核对）：
+#   * TVKVodDefaultFeature.buildVodCGIParams：
+#       sphls |= 2；defnpayver |= 1；playctrl |= (2 | 16)
+#   * TVKVodHdr10Feature / TVKVodHdrEnhanceFeature / TVKVodHdrVividFeature：
+#       spvideo 分别上报 HDR10(4) / HDR 增强(128) / HDR Vivid(1024)
+#   * TVKVodHdr10Feature.buildHdrFps：60fps → spsfrhdr=200
+#   * TVKVodHighFpsFeature：spvfps=120
+#   * TVKVodUhdHighFpsHdrVividFeature：spuhdsfrhdr=200
+#
+# 这些不是「伪造 SVIP」的开关：账号权益始终由 Cookie 对应的登录态决定，上游对普通号
+# 仍会裁剪/锁定 4K。但它们是官方客户端**每次**请求都会带的付费格式能力声明。缺少
+# `defnpayver=1` 时，上游按旧客户端处理：请求 uhd/suhd 甚至不会在 fl.fi 里列出 fhd/uhd
+# 等付费档位（实测复现见 docs/61）。`playctrl` 的 bit1|bit4 则是官方 buildUhdCGIParams
+# 固定上报的 UHD 播放控制能力。
+VOD_CAPABILITIES: dict[str, str] = {
+    "sphls": "2",
+    "defnpayver": "1",
+    "playctrl": str(2 | 16),
+}
+#: 仅请求两档 4K 时附加的官方 HDR/高帧率能力位：
+#: HDR10(4) + HDR 增强(128) + HDR Vivid(1024) = 1156；帧率档采用官方 60/120 档。
+VOD_4K_CAPABILITIES: dict[str, str] = {
+    "spvideo": str(4 | 128 | 1024),
+    "spsfrhdr": "200",
+    "spvfps": "120",
+    "spuhdsfrhdr": "200",
+}
+
+
+def vod_capability_params(defn: str = "") -> dict[str, str]:
+    """官方 VOD `getvinfo` 应随请求发送的能力参数（4K 档附带 HDR/高帧率位）。"""
+    out = dict(VOD_CAPABILITIES)
+    if str(defn or "").strip().lower() in ("uhd", "suhd"):
+        out.update(VOD_4K_CAPABILITIES)
+    return out
+
+
+def _vod_capabilities_enabled() -> bool:
+    """默认开启；`TVK_VOD_CAPABILITIES=0`（兼容旧的 `TVK_4K_VARIANTS=0`）可停用。"""
+    raw = os.getenv("TVK_VOD_CAPABILITIES")
+    if raw is None:
+        raw = os.getenv("TVK_4K_VARIANTS", "1")
+    return raw.strip().lower() not in {"0", "false", "off", "no"}
+
 
 #: 实测到的 em / exem 语义（差分实验，见文档 §3/§4）
 EM_HINT: dict[str, str] = {
@@ -166,6 +215,7 @@ def build_params(
     defnswitch: str = "1",
     retry: str = "0",
     extra: dict[str, str] | None = None,
+    vod_capabilities: bool = True,
 ) -> dict[str, str]:
     """按 `vinfo/d/j.smali:2085-2593` 的 `a(Z)` 组装 platform=10201 时的请求参数。
 
@@ -208,6 +258,9 @@ def build_params(
         "abtestid": "",
         "reportparams": "",
     }
+    # 官方播放器默认能力（DefnPayVer / PlayCtrl / sphls）；调用方可通过 extra 覆盖。
+    if vod_capabilities:
+        p.update(vod_capability_params(defn))
     if ckey:
         p["cKey"] = ckey
     if extra:
@@ -313,8 +366,16 @@ def _lines_for(x: dict, base: str, fn: str, fvkey: str) -> list[dict]:
 
 def _items(raw: dict) -> list[dict]:
     vi = ((raw.get("vl") or {}).get("vi") or [])
+    dl = _defn_list(raw)
+    # 上游真实响应的 vl.vi[] 通常没有 defn/cname；档位在 fl.fi[] 里，用码率 br 关联。
+    # 之前直接读 x.defn 得到 None，调用方只能用「请求档」兜底，既无法确认 4K 是否
+    # 真的下发，也可能把降档文件标成请求档。
+    by_br = {str(t.get("br")): t for t in dl if t.get("defn") and t.get("br") is not None}
     items = []
     for x in vi:
+        tier = by_br.get(str(x.get("br"))) if x.get("br") is not None else None
+        actual_defn = x.get("defn") or (tier or {}).get("defn")
+        cname = x.get("cname") or (tier or {}).get("cname")
         base = ""
         ui = ((x.get("ul") or {}).get("ui") or [])
         if ui:
@@ -329,7 +390,7 @@ def _items(raw: dict) -> list[dict]:
             lines = [{"url": base, "playurl": play, "vt": x.get("vt"), "name": x.get("name")}]
         items.append({
             "vid": x.get("vid"), "fn": fn, "fvkey": fvkey, "url": base,
-            "br": x.get("br"), "defn": x.get("defn"), "cname": x.get("cname"),
+            "br": x.get("br"), "defn": actual_defn, "cname": cname,
             "vh": x.get("vh"), "wh": x.get("wh"), "td": x.get("td"),
             # 上游 vi.ti 是这一集的实际名称（如「庆余年第二季_01」），逐集解析时用它留档。
             "title": str(x.get("ti") or ""),
@@ -340,7 +401,6 @@ def _items(raw: dict) -> list[dict]:
             "lines": lines,
         })
     # 档位表挂在每一项上（同一份）
-    dl = _defn_list(raw)
     for it in items:
         it["defn_list"] = dl
     return items
@@ -458,12 +518,14 @@ async def getvinfo_phone(
 
     async def send(overrides: dict[str, str] | None = None) -> dict[str, Any]:
         """按给定参数发一次上游 getvinfo，并归一化成 out 结构。"""
+        vod_enabled = _vod_capabilities_enabled()
         effective = dict(merged)
         if overrides:
             effective.update(overrides)
         params = build_params(vid, defn, platform=platform, sdtfrom=sdtfrom,
                               app_ver=app_ver, guid=guid, encrypt_ver=encrypt_ver,
-                              ckey=ckey, extra=effective or None)
+                              ckey=ckey, extra=effective or None,
+                              vod_capabilities=vod_enabled)
         # 官方就是 POST + form-urlencoded body（不是 query！）
         async with upstream.async_client(timeout=timeout, follow_redirects=True) as client:
             resp = await client.post(HOST, data=params, headers=headers)
@@ -491,37 +553,8 @@ async def getvinfo_phone(
             out["raw_text"] = resp.text
         return out
 
-    out = await send()
-
-    # ── 4K 档专项：上游对 SVIP 4K 还会看客户端的屏幕/能力上报 ──
-    # 历史实现固定 screeninfo=1080*1920、viptype=0，等于告诉上游"这是 1080P 设备"，
-    # 即使账号是 SVIP，fl.fi 也只回 hd/shd/fhd。这里仅对 uhd/suhd 请求做有限次
-    # 能力补报；只有真正拿到与请求档一致的直链才采用，否则保留首次响应，
-    # 不改变普通清晰度请求的请求形态，也绝不把低档直链冒充 4K。
-    if (defn in ("uhd", "suhd") and str(platform) == "10303"
-            and not _exact_defn(out, defn)):
-        variants = _four_k_variants(merged, account)
-        attempted: list[dict[str, Any]] = []
-        for variant in variants:
-            try:
-                candidate = await send(variant)
-            except Exception as exc:  # noqa: BLE001
-                attempted.append({"variant": variant, "error": type(exc).__name__})
-                continue
-            attempted.append({
-                "variant": variant,
-                "s": candidate.get("s"),
-                "em": candidate.get("em"),
-                "items": [it.get("defn") for it in candidate.get("items") or []],
-                "defn_list": [t.get("defn") for t in candidate.get("defn_list") or []],
-            })
-            if _exact_defn(candidate, defn):
-                candidate["four_k_upgrade"] = {
-                    "variant": variant, "attempted": attempted,
-                }
-                return candidate
-        out["four_k_attempted"] = attempted
-    return out
+    # 官方能力参数随首次请求一次带齐，不再对同一档发猜测性的多次重试。
+    return await send()
 
 
 def _exact_defn(res: dict[str, Any], defn: str) -> bool:
@@ -532,41 +565,6 @@ def _exact_defn(res: dict[str, Any], defn: str) -> bool:
         if str(item.get("defn") or "").lower() == defn and item.get("playurl"):
             return True
     return False
-
-
-def _four_k_variants(base: dict[str, str], account: Any) -> list[dict[str, str]]:
-    """SVIP 4K 能力补报矩阵（按侵入性从小到大）。
-
-    只覆盖设备能力/会员上报字段；Cookie、guid、cKey、qimei 保持不变。
-    可用 TVK_4K_VARIANTS=0 关闭。每个变体都只在首次 4K 请求被降档时尝试，
-    且仅采用与请求档完全一致的结果。
-    """
-    import os as _os
-
-    if _os.getenv("TVK_4K_VARIANTS", "1").strip().lower() in {"0", "false", "off", "no"}:
-        return []
-    # 只有账号本身被判定为 SVIP 时才做能力补报；普通 VIP 请求 4K 属于无权限，
-    # 不应伪装成 SVIP 去试探。
-    try:
-        if int(_field(account, "vip_type") or 0) < 2:
-            return []
-    except (TypeError, ValueError):
-        return []
-    variants: list[dict[str, str]] = []
-
-    def add(values: dict[str, str]) -> None:
-        if values not in variants and any(values.get(k) != base.get(k) for k in values):
-            variants.append(values)
-
-    vip = {"viptype": "3"}
-    add({**vip, "screeninfo": "1440*3200"})
-    add({**vip, "screeninfo": "2160*3840", "hdr10enh": "1"})
-    add({**vip, "screeninfo": "2160*3840", "hdr10enh": "1", "4k_flag": "1", "drm": "1",
-         "charge": "1"})
-    # 部分 4K/HDR 档会按设备型号能力裁剪；最后再用一组 4K 能力设备指纹试一次。
-    add({**vip, "screeninfo": "1440*3120", "hdr10enh": "1", "4k_flag": "1", "drm": "1",
-         "charge": "1", "devicemodel": "SM-S9280", "osver": "14", "manufacturer": "samsung"})
-    return variants[:4]
 
 
 async def ckey_oracle(

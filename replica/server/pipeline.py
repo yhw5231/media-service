@@ -197,6 +197,7 @@ def render(data: dict, client_type: str, trace: dict | None = None) -> dict:
         "four_k_defns": data.get("four_k_defns") or [],
         "available_4k": data.get("available_4k") or [],
         "svip_required": data.get("svip_required") or [],
+        "has_4k": bool(data.get("has_4k")),
         # 清晰度事实（docs/49）：这个视频有哪几档 / 最高哪一档 / 为什么没给到请求档。
         # 客户端据此可以只显示真实存在的档位，而不是"后台没给就以为只有两档"。
         "max_defn": data.get("max_defn"),
