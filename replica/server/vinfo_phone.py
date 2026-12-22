@@ -81,11 +81,11 @@ DEFAULT_GUID = "0123456789abcdef0123456789abcdef"
 # 等付费档位（实测复现见 docs/61）。`playctrl` 的 bit1|bit4 则是官方 buildUhdCGIParams
 # 固定上报的 UHD 播放控制能力。
 #
-# `hevclv` 同样是 4K 的硬门槛：上游按设备 HEVC 解码等级裁剪 uhd/suhd。缺省（或只报
-# 1080P 的 <=26）时，即使 Cookie 是 SVIP，也只会下发 720P/1080P；参考实现
-# txsp-media-relay 在低档设备上把 hevclv 提到 33 后才恢复 4K。此前只补了 HDR/帧率位，
-# 漏了 TVKVodHevcFeature 的 hevclv，所以 SVIP 仍被降档成 shd。
-# 同类的 sphevcfps 是官方按设备解码能力算出的位图，不是固定帧率；这里不伪造该位图。
+# `hevclv=33` 对齐官方 PLAYER_LEVEL_UHD 的能力声明。参考实现 txsp-media-relay 的实测是：
+# 官方 App 原本报 <=26 的 MuMu，在已能取到 SVIP 4K 的账号上把该字段提升到 33 后恢复了
+# uhd/suhd 选项。它只是解码能力声明，不授予账号权益；本仓库的合成请求与官方原生请求
+# 仍有差异，且真实账号复验只拿到 fhd 权限，详见 docs/63。
+# 同类的 sphevcfps 是官方按设备解码能力算出的位图（不是固定帧率 120）；这里不伪造。
 VOD_CAPABILITIES: dict[str, str] = {
     "sphls": "2",
     "defnpayver": "1",
