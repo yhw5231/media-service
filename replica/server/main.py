@@ -271,6 +271,36 @@ async def _iter_once(raw: bytes):
 app.add_middleware(ClientIPMiddleware)
 
 
+#: 客户端统一 API 前缀。`/txsp/<rest>` 与根路径 `<rest>` 等价（历史同步、网关、
+#: 账户、更新、管理后台等全部路由），根路径暂时保留兼容旧客户端。
+#: 例外：`/txsp/definitionauth` 是手机改包端专用的 gRPC 权益中继，保留其 501 响应。
+CLIENT_API_PREFIX = "/txsp"
+
+
+@app.middleware("http")
+async def client_prefix_rewrite(request: Request, call_next):
+    """在最外层中间件把 `/txsp/...` 规范化为根路径后再走鉴权/路由/日志。
+
+    必须在 `log_requests`（内含 access.guard）之前执行，守卫与 `pending.identity`
+    才能像处理根路径一样处理 `/txsp/getvinfo` 等官方入口。
+    """
+    path = request.scope.get("path") or ""
+    if path == CLIENT_API_PREFIX or path.startswith(CLIENT_API_PREFIX + "/"):
+        rest = path[len(CLIENT_API_PREFIX):] or "/"
+        if not rest.startswith("/"):
+            rest = "/" + rest
+        # 手机改包端专用：保持原路径由 official.router 显式处理（返回 501 说明）。
+        if not (rest == "/definitionauth" or rest.startswith("/definitionauth/")):
+            request.scope["path"] = rest
+            request.scope["txsp_original_path"] = path
+            raw = request.scope.get("raw_path")
+            if isinstance(raw, (bytes, bytearray)) and (
+                raw == b"/txsp" or raw.startswith(b"/txsp/")
+            ):
+                request.scope["raw_path"] = bytes(raw[len(CLIENT_API_PREFIX):]) or b"/"
+    return await call_next(request)
+
+
 app.include_router(auth.router, tags=["登录"])
 app.include_router(keepalive.router, tags=["账号保活"])
 app.include_router(play.router, tags=["视频播放"])

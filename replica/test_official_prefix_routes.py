@@ -61,6 +61,10 @@ def _fake_payload(requested: str = "fhd", served: str = "fhd") -> dict:
 class PrefixRoutes(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
+        # 不依赖模块导入顺序/环境变量：本类验证放行时的路由行为。
+        self.open_patch = patch.object(access, "OFFICIAL_OPEN", True)
+        self.open_patch.start()
+        self.addCleanup(self.open_patch.stop)
         self.call = AsyncMock(side_effect=lambda vid, defn, *a, **kw: _fake_payload(defn, "fhd"))
         self.patcher = patch.object(official, "call_vinfo", self.call)
         self.patcher.start()
