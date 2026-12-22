@@ -151,4 +151,4 @@ Docker Desktop 需保持运行。Windows 上同样使用 `docker compose logs -f
 | 备份前暂停容器 | `sudo docker compose stop tvk-replica` | `docker compose stop tvk-replica` |
 | 备份后恢复运行 | `sudo docker compose start tvk-replica` | `docker compose start tvk-replica` |
 
-部署脚本、更新回滚、端口和备份说明见 [deploy/README.md](deploy/README.md)。
+部署脚本、仅更新脚本、脚本执行权限、端口和备份说明见 [deploy/README.md](deploy/README.md)。

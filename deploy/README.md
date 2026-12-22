@@ -1,7 +1,8 @@
 # 部署包使用说明（支持 Git 强制更新）
 
-本目录是**部署脚本包**：不复制源码，只负责"拉取 / 更新代码 + 生成配置 + 重建容器 + 健康检查"，
-更新脚本通过 `git fetch` + `git reset --hard` 同步远程最新代码，无需重新下载压缩包。
+本目录是**部署脚本包**：不复制源码，部署脚本负责"生成配置 + 重建容器 + 健康检查"。
+`update.ps1` / `update.sh` 只通过 `git fetch` + `git reset --hard` 同步远程最新代码并修复脚本执行位，
+**不会自动构建、重启或部署**；需要上线时再单独运行 `deploy.ps1` / `deploy.sh`。
 
 ```
 deploy/
@@ -9,7 +10,7 @@ deploy/
 ├── bootstrap.sh    # 同上（Linux / macOS）
 ├── deploy.ps1      # 部署/重部署（幂等）：构建镜像 + 起容器 + 等健康
 ├── deploy.sh       # 同上（Linux / macOS）
-├── update.ps1      # 强制更新：fetch + reset → 记录回滚点 → 重建 → 健康检查 → 失败自动回滚
+├── update.ps1      # 仅更新代码：fetch + reset → 修复脚本执行位；不自动部署
 ├── update.sh       # 同上（Linux / macOS）
 ├── tmux.sh          # 可选：非 Docker Python 服务的 tmux 后台运行/管理（Linux / macOS）
 ├── make-package.py # 打部署包（跨平台正确的 zip：`/` 分隔、LF、可执行位）
@@ -18,8 +19,9 @@ deploy/
 
 生成部署包：`python deploy/make-package.py`（输出 `build/media-service-deploy.zip`）。
 
-> Linux 上若 `./deploy.sh` 报 `Permission denied`（Windows 上提交的脚本没有可执行位），
-> 用 `bash deploy/deploy.sh` 或先 `chmod +x deploy/*.sh`。
+> 仓库已用 Git 可执行位跟踪 `deploy/*.sh` 和 `relay_agent/*.sh`；`update.sh` / `update.ps1`
+> 每次更新后还会重新确保该权限。若在特殊挂载盘仍遇到 `Permission denied`，可临时执行
+> `chmod +x deploy/*.sh replica/relay_agent/*.sh`，或直接用 `bash deploy/deploy.sh`。
 
 `tmux.sh` 只用于**不用 Docker 的裸 Python 运行方式**；它随完整仓库提供。Docker Compose 已经通过 `up -d`
 和 `restart: unless-stopped` 在后台运行，生产部署不需要再套 tmux；Windows 原生环境也不支持
@@ -135,35 +137,48 @@ tmux 负责会话脱离 SSH、附着和日志查看，但**不负责开机启动
 
 ---
 
-## 4. 更新（强制同步远程代码）
+## 4. 更新（只同步代码，不自动部署）
 
 ```powershell
 cd D:\NET\ai\media-service
-.\deploy\update.ps1              # 强制同步远程代码 → 重建 → 健康检查 → 失败自动回滚
-.\deploy\update.ps1 -SkipPull    # 只重建，不拉代码
+.\deploy\update.ps1              # 强制同步远程代码，只更新，不部署
+.\deploy\update.ps1 -SkipPull    # 不拉代码，仅确保脚本可执行位并显示版本
 ```
 
 ```bash
-bash deploy/update.sh               # Linux / macOS，默认强制更新
-bash deploy/update.sh --skip-pull   # 仅重建，保留本地代码
+./deploy/update.sh               # Linux / macOS，默认只强制同步代码
+./deploy/update.sh --skip-pull   # 不拉代码，仅修复脚本执行权限并显示版本
 ```
 
 `update.ps1` / `update.sh` 做了什么：
 
 1. 确认当前分支已配置跟踪的上游分支；
 2. `git fetch --prune` 后执行 `git reset --hard '@{upstream}'`，将当前分支和已跟踪文件强制同步到上游版本。已跟踪文件的本地修改、删除、暂存改动和未推送提交会被覆盖；拉取失败时停止更新；
-3. 把**当前镜像**打成 `tvk-replica:rollback` 作为回滚点；
-4. 调 `deploy.ps1` / `deploy.sh` 重建并启动；
-5. 等健康检查：**healthy 才算成功**；失败自动把 `rollback` 镜像打回 tag 并重启，退出码 1。
+3. 恢复 `deploy/*.sh`、`replica/relay_agent/*.sh` 的可执行位；Unix 下会实际 `chmod a+x`，Windows 下会确保 Git 索引仍为 `100755`；
+4. 输出更新前后提交号和当前版本后结束。**不会构建镜像、不会重启容器、不会自动部署，也不再自动回滚。**
 
-脚本不执行 `git clean`，保留 `replica/.env`、`replica/data/` 等被 Git 忽略的部署配置和运行数据。`-SkipPull` / `--skip-pull` 跳过同步，仅重建当前工作区；`-Force` / `--force` 仍兼容，默认更新已是强制模式。
+脚本不执行 `git clean`，保留 `replica/.env`、`replica/data/` 等被 Git 忽略的部署配置和运行数据。`-SkipPull` / `--skip-pull` 跳过同步，只做权限修复和版本显示；`-Force` / `--force` 仍兼容，默认更新已是强制模式。
+
+更新完成后需要另行部署：
+
+```powershell
+.\deploy\deploy.ps1                  # Docker Compose（Windows）
+.\deploy\deploy.ps1 -NoBuild         # 仅重启当前镜像
+```
+
+```bash
+bash deploy/deploy.sh                # Docker Compose（Linux / macOS）
+bash deploy/deploy.sh --no-build     # 仅重启当前镜像
+bash deploy/tmux.sh restart          # 裸 Python + tmux
+```
 
 手动等价操作（在仓库根目录执行）：
 
 ```powershell
 git fetch --prune
 git reset --hard '@{upstream}'
-docker compose up -d --build
+git update-index --chmod=+x -- deploy/bootstrap.sh deploy/deploy.sh deploy/tmux.sh deploy/update.sh replica/relay_agent/build.sh replica/relay_agent/start.sh
+# 需要上线时再单独运行：.\deploy\deploy.ps1
 ```
 
 ---
@@ -216,11 +231,11 @@ curl.exe http://127.0.0.1:18710/api/client-ip             # 直连模式 source=
 |---|---|
 | `git pull` 报 `Authentication failed` | 私有仓库凭据失效 → 重新配置 PAT / 部署密钥 |
 | `git pull` 报 `Not possible to fast-forward` | 本地有提交或远程被改写 → `git fetch && git status` 后手工处理 |
-| 旧版 `update.sh` 因 ` D docs/...` 拒绝更新 | 在仓库根目录手动执行上面的强制同步命令，再运行 `bash deploy/update.sh --skip-pull`；新版默认强制同步 |
+| 旧版 `update.sh` 因 ` D docs/...` 拒绝更新 | 在仓库根目录手动执行上面的强制同步命令；新版默认强制同步且只更新代码，不部署 |
 | 更新脚本提示当前分支未配置上游 | 用 `git branch --set-upstream-to=远程名/分支名` 配置跟踪分支后重试 |
 | `port is already allocated` | 端口被占 → 改 `.env` 的 `TVK_HOST_PORT` |
 | 容器 `unhealthy` | 在项目根目录运行 `docker compose logs --tail 80 tvk-replica`；缺原生资产时为 `degraded`（纯 Python 仍可用） |
-| 更新后想回退 | `docker tag tvk-replica:rollback tvk-replica:9.04.80.32490` → 在项目根目录运行 `docker compose up -d --force-recreate --no-build` |
+| 更新后想回退代码 | `git reset --hard <更新前提交>`，再按需执行 `deploy.ps1` / `deploy.sh`；更新脚本不再自动保存镜像回滚点 |
 | 想多套实例并存 | 必须换 compose 项目名：`docker compose -p tvk-test ...`，否则会命中同名容器 |
 
 ---

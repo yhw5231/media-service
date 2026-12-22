@@ -5,7 +5,7 @@
 #   .\bootstrap.ps1 -Target E:\media-service    # 自定义目录
 #   .\bootstrap.ps1 -SkipConfigure   # 不交互，沿用已有 .env
 #
-# 之后更新：cd 到仓库目录 → .\deploy\update.ps1    （等价于 git pull + 重建）
+# 之后更新：cd 到仓库目录 → .\deploy\update.ps1    （只更新代码，不自动部署）
 param(
     [string]$Target = "D:\media-service",
     [string]$RepoUrl = "https://github.com/yhw5231/media-service.git",
