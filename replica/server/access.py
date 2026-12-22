@@ -12,7 +12,10 @@ PARSE_PATHS = {"/api/v1/parse/link", "/api/v1/parse/clipboard", "/api/v1/parse/b
 #: 官方客户端兼容路径（手机/TV/iOS/PC 改包后打过来的取流与 vkey 刷新）。
 #: 它们会用到账号池的 VIP 票据，**默认必须带凭据**；`TVK_OFFICIAL_OPEN=1` 时整体放行。
 OFFICIAL_PATHS = {"/getvinfo", "/batchvinfo", "/getvmind", "/getvbkey", "/getinfo"}
-OFFICIAL_PREFIXES = ("/qyvide/",)
+#: 改包客户端把官方解析域名改成了各自中转前缀（qtv.dajingyu.cc.cd）：
+#: 手机 `/txsp/getvinfo`、`/txsp/batchvinfo`、`/txsp/gv`；iOS `/gv/**`。
+#: 这些前缀与根路径一样属于官方取流入口，走同一套设备授权/免闸门规则。
+OFFICIAL_PREFIXES = ("/qyvide/", "/txsp/", "/gv/", "/tencent_video/")
 GATED_PATHS = PARSE_PATHS | OFFICIAL_PATHS | {"/api/v1/gateway/route"}
 
 #: 官方客户端（改包后）只改 URL、不会带 `X-API-Key`。开启这个开关后，

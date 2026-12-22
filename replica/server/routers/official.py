@@ -533,3 +533,112 @@ async def qyvide(rest: str, request: Request):
         {"code": 404, "msg": f"未知的兼容路径: /qyvide/{rest}", "data": None},
         status_code=404,
     )
+
+
+# ---------------------------------------------------------------------------
+# /txsp/* —— 手机改包客户端（qtv.dajingyu.cc.cd/txsp/）
+# ---------------------------------------------------------------------------
+# 旧第三方中转的契约（见 temp/domain_patch/reports/phone.md §8）：
+#   POST /txsp/getvinfo            表单，TVK XML；等价根路径 /getvinfo
+#   POST /txsp/batchvinfo          表单，TVK XML；等价根路径 /batchvinfo
+#   POST /txsp/gv                  libtvikplayer 6 个 native vinfo 槽的最终 URL；
+#                                  语义同 getvinfo（表单/查询参数、otype 透传）
+#   POST /txsp/definitionauth      gRPC 风格 protobuf 清晰度权益接口（见下）
+#   /txsp/getvbkey、/txsp/getvkey、/txsp/checktime 一并提供别名，便于客户端统一配置。
+def _txsp_getvinfo(request: Request, p: dict[str, Any] | None = None):
+    async def run():
+        params = p if p is not None else await _params(request)
+        # native 槽 / Relay 改写可能只带 query，也可能带表单 body；统一由 _params 合并。
+        params.setdefault("otype", "xml")
+        return await official_vinfo(request, params)
+
+    return run()
+
+
+@router.api_route("/txsp/{rest:path}", methods=["GET", "POST"])
+async def txsp(rest: str, request: Request):
+    """qtv.dajingyu.cc.cd/txsp/* —— 手机版改包客户端的中转入口。
+
+    与根路径入口共用同一份实现与访问守卫（access.guard 把 `/txsp/` 视为官方路径）。
+    """
+    tail = (rest or "").strip("/").lower()
+    last = tail.split("/")[-1] if tail else ""
+    if last in ("getvinfo", "gv"):
+        return await _txsp_getvinfo(request)
+    if last == "batchvinfo":
+        from .play import batchvinfo
+
+        return await batchvinfo(request)
+    if last == "checktime":
+        from .play import checktime
+
+        return await checktime(request)
+    if last == "getvmind":
+        from .play import getvmind
+
+        return await getvmind(request)
+    if last in ("getvbkey", "getvkey"):
+        return await getvbkey(request)
+    if last == "definitionauth":
+        return await _definitionauth(request)
+    return JSONResponse(
+        {"code": 404, "msg": f"未知的 txsp 兼容路径: /txsp/{rest}", "data": None},
+        status_code=404,
+    )
+
+
+@router.api_route("/gv", methods=["GET", "POST"])
+@router.api_route("/gv/{rest:path}", methods=["GET", "POST"])
+async def gv(request: Request, rest: str = ""):
+    """iOS 改包客户端环境槽 `https://qtv.dajingyu.cc.cd/gv////...`。
+
+    注入的 6 个槽是 getvinfo 环境 URL 槽（主/备），尾部补位 `/` 只为等长；
+    运行期可能落到 `/gv`（无尾斜杠）、`/gv/`、`/gv////` 或带具体子路径。
+    统一按 getvinfo 处理：保留 query 与 POST 表单，otype 默认 xml。
+    """
+    return await _txsp_getvinfo(request)
+
+
+@router.api_route("/tencent_video/checktime", methods=["GET", "POST"])
+async def tencent_video_checktime(request: Request):
+    """TV 改包客户端 `config/d.smali` 里残留的高架调试时间端点。"""
+    from .play import checktime
+
+    return await checktime(request)
+
+
+@router.api_route("/tencent_video/videos", methods=["GET", "POST"])
+async def tencent_video_videos(request: Request):
+    """TV 改包客户端 `config/d.smali` 里残留的高架调试取流端点（同 getvinfo）。"""
+    return await _txsp_getvinfo(request)
+
+
+#: 旧第三方中转的 definitionauth（手机清晰度权益/面板）走 App 内 gRPC/protobuf。
+#: 本仓库尚未实现该协议（docs/50 §5.1），如直接回成功空包会让客户端把全部档位
+#: 当成不可用；如实返回 501 + 说明，让客户端回退到 fl.fi / 已实现的 7 档逻辑。
+#: 若后续接入官方 gRPC 转发，只需替换此函数实现，路由契约不变。
+@router.api_route("/txsp/definitionauth", methods=["GET", "POST"])
+async def definitionauth_endpoint(request: Request):
+    """显式路由（与通配 `/txsp/{rest}` 同实现）；供 OpenAPI/排障直接定位。"""
+    return await _definitionauth(request)
+
+
+async def _definitionauth(request: Request) -> JSONResponse:
+    """清晰度权益 gRPC 中继：当前不可用，明确返回 501（而非伪造 protobuf 成功）。
+
+    请求形态：POST application/octet-stream + Content-Encoding: gzip，
+    原样承载 `getVideoDefinitionAuthInfo` / `VIPFilter` 的 protobuf 帧。
+    客户端 `DefinitionRelay` 在非 200 时会走异常回调，播放器继续用 getvinfo 的
+    `fl.fi`（后台已补齐 7 档并带锁定态）；因此 501 不会阻断起播。
+    """
+    return JSONResponse(
+        {
+            "code": 501,
+            "msg": (
+                "definitionauth（protobuf 清晰度权益接口）暂未接入后台；"
+                "请使用 getvinfo 的 fl.fi / 7 档锁定列表。"
+            ),
+            "data": None,
+        },
+        status_code=501,
+    )
