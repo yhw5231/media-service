@@ -118,6 +118,9 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(params["defnpayver"], "1")
                 self.assertEqual(params["playctrl"], "18")
                 self.assertEqual(params["sphls"], "2")
+                # 官方 TVKVodHevcFeature：解码能力不是 4K 档专属；缺 hevclv
+                # 时上游会把账号当成只支持 1080P 的设备并隐藏/降档 uhd、suhd。
+                self.assertEqual(params["hevclv"], "33")
                 # HDR/高帧率能力只在真实请求 4K 档时附加。
                 self.assertNotIn("spvideo", params)
                 self.assertNotIn("spsfrhdr", params)
@@ -138,13 +141,14 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(params["spuhdsfrhdr"], "200")
                 self.assertEqual(params["defnpayver"], "1")
                 self.assertEqual(params["screeninfo"], "1080*1920")
+                self.assertEqual(params["hevclv"], "33")
 
     async def test_svip_4k_is_requested_with_official_profile_on_first_call(self):
         calls: list[dict] = []
 
         def handler(data):
             calls.append(data)
-            if data.get("defnpayver") == "1":
+            if data.get("defnpayver") == "1" and data.get("hevclv") == "33":
                 return raw_upstream("uhd", seven=True)
             return raw_upstream("fhd")
 
@@ -163,7 +167,7 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
         # 官方能力一次带齐，不靠多次试探。
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0].get("viptype"), "3")
-        for key in ("defnpayver", "playctrl", "sphls", "spvideo",
+        for key in ("defnpayver", "playctrl", "sphls", "hevclv", "spvideo",
                     "spsfrhdr", "spvfps", "spuhdsfrhdr"):
             self.assertIn(key, calls[0])
         self.assertEqual(calls[0]["defn"], "uhd")
@@ -201,7 +205,7 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
                 platform="10303", sdtfrom="v5000",
             )
         self.assertEqual(len(client.calls), 1)
-        for key in ("defnpayver", "playctrl", "sphls", "spvideo"):
+        for key in ("defnpayver", "playctrl", "sphls", "hevclv", "spvideo"):
             self.assertNotIn(key, client.calls[0])
         self.assertEqual(out["items"][0]["defn"], "uhd")
 
@@ -218,7 +222,8 @@ class ParseFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         from server.routers import parse
 
         def handler(data):
-            if data.get("defn") == "uhd" and data.get("defnpayver") == "1":
+            if (data.get("defn") == "uhd" and data.get("defnpayver") == "1"
+                    and data.get("hevclv") == "33"):
                 return raw_upstream("uhd", seven=True)
             return raw_upstream("sd", seven=False)
 
@@ -245,6 +250,7 @@ class ParseFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent["defnpayver"], "1")
         self.assertEqual(sent["playctrl"], "18")
         self.assertEqual(sent["spvideo"], "1156")
+        self.assertEqual(sent["hevclv"], "33")
 
 
 class GatewayFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
@@ -259,7 +265,8 @@ class GatewayFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         from server import accounts, cache, pipeline
 
         def handler(data):
-            if data.get("defn") == "uhd" and data.get("defnpayver") == "1":
+            if (data.get("defn") == "uhd" and data.get("defnpayver") == "1"
+                    and data.get("hevclv") == "33"):
                 return raw_upstream("uhd", seven=True)
             return raw_upstream("sd", seven=True)
 
@@ -297,6 +304,7 @@ class GatewayFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent[0]["playctrl"], "18")
         self.assertEqual(sent[0]["spvideo"], "1156")
         self.assertEqual(sent[0]["viptype"], "3")
+        self.assertEqual(sent[0]["hevclv"], "33")
 
 
 class GatewayDowngradeNote(unittest.IsolatedAsyncioTestCase):

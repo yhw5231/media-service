@@ -73,16 +73,24 @@ DEFAULT_GUID = "0123456789abcdef0123456789abcdef"
 #   * TVKVodHdr10Feature.buildHdrFps：60fps → spsfrhdr=200
 #   * TVKVodHighFpsFeature：spvfps=120
 #   * TVKVodUhdHighFpsHdrVividFeature：spuhdsfrhdr=200
+#   * TVKVodHevcFeature：hevclv（HEVC 解码等级，33=UHD）
 #
 # 这些不是「伪造 SVIP」的开关：账号权益始终由 Cookie 对应的登录态决定，上游对普通号
 # 仍会裁剪/锁定 4K。但它们是官方客户端**每次**请求都会带的付费格式能力声明。缺少
 # `defnpayver=1` 时，上游按旧客户端处理：请求 uhd/suhd 甚至不会在 fl.fi 里列出 fhd/uhd
 # 等付费档位（实测复现见 docs/61）。`playctrl` 的 bit1|bit4 则是官方 buildUhdCGIParams
 # 固定上报的 UHD 播放控制能力。
+#
+# `hevclv` 同样是 4K 的硬门槛：上游按设备 HEVC 解码等级裁剪 uhd/suhd。缺省（或只报
+# 1080P 的 <=26）时，即使 Cookie 是 SVIP，也只会下发 720P/1080P；参考实现
+# txsp-media-relay 在低档设备上把 hevclv 提到 33 后才恢复 4K。此前只补了 HDR/帧率位，
+# 漏了 TVKVodHevcFeature 的 hevclv，所以 SVIP 仍被降档成 shd。
+# 同类的 sphevcfps 是官方按设备解码能力算出的位图，不是固定帧率；这里不伪造该位图。
 VOD_CAPABILITIES: dict[str, str] = {
     "sphls": "2",
     "defnpayver": "1",
     "playctrl": str(2 | 16),
+    "hevclv": "33",
 }
 #: 仅请求两档 4K 时附加的官方 HDR/高帧率能力位：
 #: HDR10(4) + HDR 增强(128) + HDR Vivid(1024) = 1156；帧率档采用官方 60/120 档。
