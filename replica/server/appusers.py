@@ -50,15 +50,25 @@ def public(row: dict | None, *, with_count: bool = True) -> dict[str, Any]:
     if with_count:
         out["device_count"] = device_count(row["id"])
         out["device_count_all"] = device_count(row["id"], None)
-    max_dev = int(out.get("max_devices") or 0)
+    status = quota_status(row)
+    base_max = int(row.get("max_devices") or 0)
+    out["base_max_devices"] = base_max
+    out["base_parse_limit"] = int(row.get("parse_limit") or 0)
+    out["base_source"] = "plan" if row.get("subscription_id") else "free"
+    out["bonus_devices"] = int(row.get("bonus_devices") or 0)
+    out["max_devices"] = effective_max_devices(row)
+    out["parse_limit"] = status["limit"]
+    out["parse_used"] = status["used"]
+    out["parse_buckets"] = status["buckets"]
+    max_dev = out["max_devices"]
     out["max_devices_label"] = "不限" if max_dev == 0 else f"{max_dev} 台"
     out["state"] = user_state(out)
-    out["quota"] = quota_status(out)
+    out["quota"] = status
     out["subscription"] = membership.current_subscription(out)
     return out
 
 
-from .authorization import quota_status, consume_quota, create_match, bind_match
+from .authorization import quota_status, consume_quota, create_match, bind_match, effective_max_devices, _public_quota
 
 
 def user_state(row: dict) -> str:
@@ -115,6 +125,7 @@ def register(
     registration_code: str = "",
     registration_code_hash: str = "",
     oauth_subject: str = "",
+    registration_details: dict[str, Any] | None = None,
 ) -> tuple[dict | None, str]:
     """创建服务用户。
 
@@ -144,6 +155,7 @@ def register(
         return None, "设备标识最多 200 字"
     pwd, salt = security.hash_password(password)
     t = db.now()
+    redeem_result: dict[str, Any] | None = None
 
     try:
         max_devices = membership.integer(settings_service.app_default_max_devices() if max_devices is None else max_devices, "设备数", 0, 10000)
@@ -175,6 +187,9 @@ def register(
             remark or "",
             t,
             t,
+            parse_limit,
+            reset_rule,
+            max_devices,
             parse_limit,
             reset_rule,
         )
@@ -213,14 +228,17 @@ def register(
             if cur.execute("SELECT 1 FROM app_users WHERE username=?", (username,)).fetchone():
                 raise ValueError("用户名已存在")
             cur.execute("INSERT INTO app_users(username,password,salt,nick,phone,email,status,max_devices,"
-                        "expire_at,remark,created_at,updated_at,parse_limit,quota_reset) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", values)
+                        "expire_at,remark,created_at,updated_at,parse_limit,quota_reset,"
+                        "free_max_devices,free_parse_limit,free_quota_reset) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", values)
             uid = cur.lastrowid
             if source != "admin":
                 cur.execute("INSERT INTO app_registrations(user_id,username,source,ip,device_id,created_at) VALUES(?,?,?,?,?,?)",
                             (uid, username, source, ip, device_id, t))
                 if registration_code or registration_code_hash:
                     fresh = dict(cur.execute("SELECT * FROM app_users WHERE id=?", (uid,)).fetchone())
-                    membership.redeem_in_transaction(cur, fresh, registration_code_hash or membership.code_hash(registration_code), purpose="registration")
+                    redeem_result = membership.redeem_in_transaction(
+                        cur, fresh, registration_code_hash or membership.code_hash(registration_code), purpose="registration")
             if source == "yaohuo":
                 cur.execute("INSERT INTO app_oauth_identities(provider,subject,user_id,created_at) VALUES('yaohuo',?,?,?)",
                             (oauth_subject, uid, t))
@@ -228,6 +246,9 @@ def register(
         return None, str(exc)
     except sqlite3.IntegrityError:
         return None, "用户名或授权账号已存在"
+    if registration_details is not None and redeem_result is not None:
+        registration_details.clear()
+        registration_details.update(redeem_result)
     return get(uid), "ok"
 
 
@@ -244,7 +265,7 @@ def update(user_id: int, fields: dict[str, Any]) -> tuple[dict | None, str]:
         except ValueError as exc:
             return None, str(exc)
         fields["expire_at"] = db.now() + days * 86400 if days else None
-    sets, args = [], []
+    sets, args, clean = [], [], {}
     for key, value in (fields or {}).items():
         if key not in EDITABLE_FIELDS:
             continue
@@ -262,10 +283,19 @@ def update(user_id: int, fields: dict[str, Any]) -> tuple[dict | None, str]:
                 value = None
         sets.append(f"{key}=?")
         args.append(value)
+        clean[key] = value
     if not sets:
         return row, "没有可更新字段"
-    if "quota_reset" in fields and fields["quota_reset"] != row["quota_reset"]:
+    if "quota_reset" in clean and clean["quota_reset"] != row["quota_reset"]:
         sets.append("quota_period=''")
+    # 尚未开通套餐的账号，管理员编辑的就是注册免费基础额度；套餐用户仅覆盖当前基础配额，
+    # 不修改 free_* 原始免费额度，兑换码增量 bonus_* 也始终由独立字段保存。
+    if not row.get("subscription_id"):
+        for key, column in (("max_devices", "free_max_devices"), ("parse_limit", "free_parse_limit"),
+                            ("quota_reset", "free_quota_reset")):
+            if key in clean:
+                sets.append(f"{column}=?")
+                args.append(clean[key])
     sets.append("updated_at=?")
     args.append(db.now())
     args.append(user_id)
@@ -506,7 +536,8 @@ def ensure_device(
     with db.cursor() as cur:
         cur.execute("BEGIN IMMEDIATE")
         fresh = _quota(cur, user["id"])
-        if not force and (fresh["status"] != 1 or (fresh["expire_at"] and fresh["expire_at"] <= t) or fresh["parse_used"] >= fresh["parse_limit"]):
+        if not force and (fresh["status"] != 1 or (fresh["expire_at"] and fresh["expire_at"] <= t)
+                          or _public_quota(fresh)["remaining"] <= 0):
             return None, "quota_exhausted"
         owner = cur.execute("SELECT id FROM app_devices WHERE device_id=? AND status=1 AND user_id<>?", (device_id, user["id"])).fetchone()
         if owner: return None, "owned"
@@ -516,7 +547,8 @@ def ensure_device(
         old = cur.execute("SELECT * FROM app_devices WHERE user_id=? AND device_id=?", (user["id"], device_id)).fetchone()
         if old and old["status"] != 1 and not force: return dict(old), "revoked"
         count = cur.execute("SELECT COUNT(*) FROM app_devices WHERE user_id=? AND status=1", (user["id"],)).fetchone()[0]
-        if not force and not old and fresh["max_devices"] > 0 and count >= fresh["max_devices"]:
+        max_devices = effective_max_devices(fresh)
+        if not force and not old and max_devices > 0 and count >= max_devices:
             return None, "limit"
         cur.execute("INSERT INTO app_devices(user_id,device_id,qimei,name,model,platform,status,first_seen,last_seen,last_ip) VALUES(?,?,?,?,?,?,1,?,?,?) ON CONFLICT(user_id,device_id) DO UPDATE SET status=1,last_seen=excluded.last_seen,last_ip=excluded.last_ip,qimei=COALESCE(NULLIF(?,''),qimei),name=COALESCE(NULLIF(?,''),name),model=COALESCE(NULLIF(?,''),model),platform=COALESCE(NULLIF(?,''),platform)", (user["id"], device_id, qimei, name or "未命名设备", model or "", platform or "", t, t, ip or "", qimei, name, model, platform))
         result = dict(cur.execute("SELECT * FROM app_devices WHERE user_id=? AND device_id=?", (user["id"], device_id)).fetchone())

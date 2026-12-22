@@ -32,6 +32,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 
 from .. import appusers, db, pending, quality
+from ..authorization import effective_max_devices
 from .admin import require_admin
 
 router = APIRouter()
@@ -89,6 +90,18 @@ def _device_id_from(request: Request, body: dict[str, Any]) -> str:
     return str(nested.get("device_id") or nested.get("devid") or nested.get("guid") or "").strip()
 
 
+def _device_quota(user: dict[str, Any]) -> dict[str, Any]:
+    max_devices = effective_max_devices(user)
+    used = appusers.device_count(user["id"])
+    return {
+        "max_devices": max_devices, "used_devices": used, "unlimited": max_devices == 0,
+        "remaining_slots": None if max_devices == 0 else max(0, max_devices - used),
+        "base_max_devices": int(user.get("max_devices") or 0),
+        "bonus_devices": int(user.get("bonus_devices") or 0),
+        "base_source": "plan" if user.get("subscription_id") else "free",
+    }
+
+
 def _user_payload(user: dict, *, session: dict | None = None) -> dict[str, Any]:
     out = appusers.public(user)
     out["parse_quota"] = out.pop("quota")
@@ -99,11 +112,7 @@ def _user_payload(user: dict, *, session: dict | None = None) -> dict[str, Any]:
             "expire_at": session.get("expire_at"),
         }
     out["devices"] = appusers.list_devices(user_id=user["id"], size=100)["items"]
-    out["quota"] = {
-        "max_devices": int(user.get("max_devices") or 0),
-        "used_devices": appusers.device_count(user["id"]),
-        "unlimited": int(user.get("max_devices") or 0) == 0,
-    }
+    out["quota"] = _device_quota(user)
     return out
 
 
@@ -147,6 +156,7 @@ async def app_register(request: Request):
     password = str(body.get("password") or "")
     if not username or not password:
         return _err("username 与 password 不能为空")
+    registration_details: dict[str, Any] = {}
     user, msg = appusers.register(
         username,
         password,
@@ -157,6 +167,7 @@ async def app_register(request: Request):
         ip=_ip(request),
         device_id=_device_id_from(request, body),
         registration_code=body.get("registration_code") or body.get("code") or "",
+        registration_details=registration_details,
     )
     if not user:
         return _err(msg)
@@ -173,12 +184,17 @@ async def app_register(request: Request):
             ip=_ip(request),
         )
     sess = appusers.issue_session(user["id"], device_id=device_id, ip=_ip(request), ua=_ua(request))
+    success_msg = "注册成功"
+    warnings = registration_details.get("warnings") or []
+    if warnings:
+        success_msg += "；" + "；".join(warnings)
     return {
         "code": 0,
-        "msg": "注册成功",
+        "msg": success_msg,
         "token": sess["token"],
         "expire_at": sess["expire_at"],
         "user": _user_payload(user, session={"device_id": device_id, **sess}),
+        "redemption": registration_details or None,
         **_device_payload(device, device_state),
     }
 
@@ -216,8 +232,9 @@ async def app_login(request: Request):
         **_device_payload(device, state),
     }
     if state == "limit":
+        max_devices = effective_max_devices(user)
         payload["hint"] = (
-            f"账号最多授权 {user.get('max_devices') or 0} 台设备，请先在「我的设备」中解绑，"
+            f"账号最多授权 {max_devices} 台设备，请先在「我的设备」中解绑，"
             "或联系管理员调整配额。"
         )
         payload["devices"] = appusers.list_devices(user_id=user["id"], size=100)["items"]
@@ -287,11 +304,7 @@ async def app_devices(request: Request):
         "code": 0,
         "msg": "ok",
         "items": items,
-        "quota": {
-            "max_devices": int(user.get("max_devices") or 0),
-            "used_devices": appusers.device_count(user["id"]),
-            "unlimited": int(user.get("max_devices") or 0) == 0,
-        },
+        "quota": _device_quota(user),
     }
 
 
@@ -348,14 +361,12 @@ async def app_authorize_device(request: Request):
     if state in ("quota_exhausted", "owned"):
         return _err("解析配额不足或设备已属于其他用户，请使用匹配码绑定", 40303, 403)
     if state == "limit":
+        max_devices = effective_max_devices(user)
         return JSONResponse(
             {
                 "code": 40301,
-                "msg": f"设备数已达上限（{user.get('max_devices')} 台），请先解绑旧设备",
-                "quota": {
-                    "max_devices": int(user.get("max_devices") or 0),
-                    "used_devices": appusers.device_count(user["id"]),
-                },
+                "msg": f"设备数已达上限（{max_devices} 台），请先解绑旧设备",
+                "quota": _device_quota(user),
                 "items": appusers.list_devices(user_id=user["id"], size=100)["items"],
             },
             status_code=403,
@@ -390,7 +401,7 @@ async def app_reauth_device(ref: str, request: Request):
     if state in ("quota_exhausted", "owned"):
         return _err("解析配额不足或设备已属于其他用户，请使用匹配码绑定", 40303, 403)
     if state == "limit":
-        return _err(f"设备数已达上限（{user.get('max_devices')} 台），请先解绑旧设备", 40301, 403)
+        return _err(f"设备数已达上限（{effective_max_devices(user)} 台），请先解绑旧设备", 40301, 403)
     return {"code": 0, "msg": "设备已重新授权", **_device_payload(device, state)}
 
 
@@ -406,10 +417,7 @@ async def app_delete_device(ref: str, request: Request):
     return {
         "code": 0,
         "msg": "设备已解绑",
-        "quota": {
-            "max_devices": int(user.get("max_devices") or 0),
-            "used_devices": appusers.device_count(user["id"]),
-        },
+        "quota": _device_quota(user),
     }
 
 

@@ -7,11 +7,15 @@ import re
 import secrets
 from typing import Any
 
-from . import db
-from .authorization import _period
+from . import db, settings_service
+from .authorization import _period, _quota, _public_quota, effective_max_devices
 
 PLAN_FIELDS = {"name", "description", "price_points", "duration_days",
                "max_devices", "parse_limit", "quota_reset", "status"}
+CODE_KINDS = ("points", "plan", "registration", "quota")
+MAX_IMPORT_CODES = 5000
+MAX_DEVICES = settings_service.DEFAULT_USER_MAX_DEVICES_LIMIT
+MAX_PARSE_LIMIT = settings_service.DEFAULT_USER_MAX_PARSE_LIMIT
 
 
 def integer(value: Any, label: str, minimum: int = 0, maximum: int = 1_000_000_000) -> int:
@@ -79,11 +83,12 @@ def _user(cur, user_id: int) -> dict:
     return dict(row)
 
 
-def _plan(cur, plan_id: Any) -> dict:
+def _plan(cur, plan_id: Any, *, active_only: bool = True) -> dict:
     plan_id = integer(plan_id, "套餐 ID", 1)
-    row = cur.execute("SELECT * FROM subscription_plans WHERE id=? AND status=1", (plan_id,)).fetchone()
+    row = cur.execute("SELECT * FROM subscription_plans WHERE id=?" + (" AND status=1" if active_only else ""),
+                      (plan_id,)).fetchone()
     if not row:
-        raise ValueError("套餐不存在或已下架")
+        raise ValueError("套餐不存在或已下架" if active_only else "套餐不存在")
     return dict(row)
 
 
@@ -182,38 +187,144 @@ def _code_hash(code: str) -> str:
     return hashlib.sha256(code.encode("ascii")).hexdigest()
 
 
-def create_codes(fields: dict, actor: str) -> dict:
-    kind = fields.get("kind")
-    if kind not in ("points", "plan", "registration"):
-        raise ValueError("兑换码类型须为 points / plan / registration")
-    count = integer(fields.get("count", 1), "生成数量", 1, 100)
-    max_uses = integer(fields.get("max_uses", 1), "每码可用次数", 1, 1000000)
+def _code_kind(value: Any) -> str:
+    if value not in CODE_KINDS:
+        raise ValueError("兑换码类型须为 points / plan / registration / quota")
+    return value
+
+
+def _code_options(cur, fields: dict, kind: str, *, restore: bool = False) -> dict:
+    """Validate one code type's benefit snapshot. ``restore`` allows delisted plans."""
+    max_uses = integer(fields.get("max_uses", 1), "每码可用次数", 1, 1_000_000)
     days = integer(fields.get("expire_days", 0), "兑换码有效天数", 0, 36500)
-    points = integer(fields.get("points"), "充值积分", 1) if kind == "points" else 0
+    points = 0
+    plan = None
+    add_devices = 0
+    add_parse_limit = 0
+    parse_period = "daily"
+    if kind == "points":
+        points = integer(fields.get("points"), "充值积分", 1)
+    elif kind == "plan":
+        plan = _plan(cur, fields.get("plan_id"), active_only=not restore)
+    elif kind == "quota":
+        raw_devices = fields.get("add_devices", 0)
+        raw_parse = fields.get("add_parse_limit", 0)
+        parse_period = str(fields.get("parse_period") or "daily").strip().lower()
+        if parse_period not in ("daily", "weekly", "monthly"):
+            raise ValueError("解析增量重置周期须为 daily / weekly / monthly")
+        add_devices = integer(0 if raw_devices in (None, "") else raw_devices, "增加设备数", 0, MAX_DEVICES)
+        add_parse_limit = integer(0 if raw_parse in (None, "") else raw_parse, "增加解析次数", 0, MAX_PARSE_LIMIT)
+        if not add_devices and not add_parse_limit:
+            raise ValueError("增加设备数和增加解析次数至少填写一项正数")
+    return {"max_uses": max_uses, "expire_days": days, "points": points, "plan": plan,
+            "add_devices": add_devices, "add_parse_limit": add_parse_limit, "parse_period": parse_period}
+
+
+def create_codes(fields: dict, actor: str) -> dict:
+    kind = _code_kind(fields.get("kind"))
+    count = integer(fields.get("count", 1), "生成数量", 1, 100)
     batch = secrets.token_hex(8)
     now = db.now()
-    expires = now + days * 86400 if days else None
     codes = []
     with db.cursor() as cur:
         cur.execute("BEGIN IMMEDIATE")
-        plan = _plan(cur, fields.get("plan_id")) if kind == "plan" else None
+        options = _code_options(cur, fields, kind)
+        expires = now + options["expire_days"] * 86400 if options["expire_days"] else None
+        plan = options["plan"]
         for _ in range(count):
             raw = secrets.token_hex(12).upper()
             cur.execute("INSERT INTO redemption_codes(code_hash,code_hint,kind,points,plan_id,plan_json,batch,"
-                        "expires_at,actor,created_at,max_uses) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                        (_code_hash(raw), raw[-4:], kind, points, plan["id"] if plan else None,
-                         json.dumps(plan, ensure_ascii=False) if plan else None, batch, expires, actor, now, max_uses))
+                        "expires_at,actor,created_at,max_uses,add_devices,add_parse_limit,parse_period) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (_code_hash(raw), raw[-4:], kind, options["points"], plan["id"] if plan else None,
+                         json.dumps(plan, ensure_ascii=False) if plan else None, batch, expires, actor, now,
+                         options["max_uses"], options["add_devices"], options["add_parse_limit"], options["parse_period"]))
             codes.append("-".join(raw[i:i+6] for i in range(0, 24, 6)))
-    return {"batch": batch, "codes": codes, "expires_at": expires, "max_uses": max_uses}
+    return {"batch": batch, "codes": codes, "expires_at": expires, "max_uses": options["max_uses"], "kind": kind}
 
 
-def code_hash(code: Any) -> str:
+def _normalize_code(code: Any) -> str:
     if not isinstance(code, str) or len(code) > 80:
         raise ValueError("请输入有效兑换码")
     code = re.sub(r"[-\s]", "", code).upper()
     if not re.fullmatch(r"[0-9A-F]{24}", code):
         raise ValueError("兑换码无效")
-    return _code_hash(code)
+    return code
+
+
+def code_hash(code: Any) -> str:
+    return _code_hash(_normalize_code(code))
+
+
+def _parse_import_codes(raw: Any) -> tuple[list[tuple[str, str]], int]:
+    """Return normalized unique codes (with digests) and the count of in-input duplicates."""
+    if isinstance(raw, str):
+        parts: list[Any] = re.split(r"[\r\n,，;；]+", raw)
+    elif isinstance(raw, list):
+        parts = raw
+    else:
+        raise ValueError("请粘贴要导入的兑换码")
+    entries: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    duplicate_count = 0
+    ordinal = 0
+    for part in parts:
+        if not isinstance(part, str):
+            raise ValueError("兑换码列表包含无效内容")
+        if not part.strip():
+            continue
+        ordinal += 1
+        try:
+            normalized = _normalize_code(part)
+        except ValueError:
+            raise ValueError(f"第 {ordinal} 个兑换码格式无效：应为 24 位十六进制兑换码") from None
+        hashed = _code_hash(normalized)
+        if hashed in seen:
+            duplicate_count += 1
+            continue
+        seen.add(hashed)
+        entries.append((normalized, hashed))
+    if not entries:
+        raise ValueError("请至少输入一个有效兑换码")
+    if len(entries) > MAX_IMPORT_CODES:
+        raise ValueError(f"单次最多导入 {MAX_IMPORT_CODES} 个兑换码")
+    return entries, duplicate_count
+
+
+def import_codes(fields: dict, actor: str) -> dict:
+    """Restore saved plaintext codes as a batch without ever overwriting existing records.
+
+    The operator supplies the lost metadata (type, benefit snapshot, uses and expiry).
+    Only normalized SHA-256 digests and last four characters are persisted. Codes that
+    already exist are skipped so usage, type and remaining uses cannot be reset by import.
+    """
+    kind = _code_kind(fields.get("kind"))
+    entries, duplicate_count = _parse_import_codes(fields.get("codes"))
+    now = db.now()
+    with db.cursor() as cur:
+        cur.execute("BEGIN IMMEDIATE")
+        options = _code_options(cur, fields, kind, restore=True)
+        existing: set[str] = set()
+        hashes = [hashed for _, hashed in entries]
+        for start in range(0, len(hashes), 400):
+            chunk = hashes[start:start + 400]
+            existing.update(row[0] for row in cur.execute(
+                "SELECT code_hash FROM redemption_codes WHERE code_hash IN (" + ",".join("?" for _ in chunk) + ")",
+                chunk))
+        fresh = [(normalized, hashed) for normalized, hashed in entries if hashed not in existing]
+        batch = secrets.token_hex(8) if fresh else ""
+        expires = now + options["expire_days"] * 86400 if options["expire_days"] else None
+        plan = options["plan"]
+        for normalized, hashed in fresh:
+            cur.execute("INSERT INTO redemption_codes(code_hash,code_hint,kind,points,plan_id,plan_json,batch,"
+                        "expires_at,actor,created_at,max_uses,add_devices,add_parse_limit,parse_period) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (hashed, normalized[-4:], kind, options["points"], plan["id"] if plan else None,
+                         json.dumps(plan, ensure_ascii=False) if plan else None, batch, expires, actor, now,
+                         options["max_uses"], options["add_devices"], options["add_parse_limit"], options["parse_period"]))
+    return {"kind": kind, "batch": batch, "imported": len(fresh),
+            "skipped_existing": len(entries) - len(fresh), "skipped_duplicate": duplicate_count,
+            "total": len(entries) + duplicate_count, "expires_at": expires, "max_uses": options["max_uses"]}
 
 
 def redeem_in_transaction(cur, user: dict, hashed: str, *, purpose: str = "redeem") -> dict:
@@ -236,6 +347,58 @@ def redeem_in_transaction(cur, user: dict, hashed: str, *, purpose: str = "redee
     elif row["kind"] == "plan":
         result = {"kind": "plan", "subscription": _activate(cur, user, json.loads(row["plan_json"]),
                   "code", user["username"], key=key)}
+    elif row["kind"] == "quota":
+        user = _quota(cur, user["id"])
+        add_devices = int(row["add_devices"] or 0)
+        add_parse_limit = int(row["add_parse_limit"] or 0)
+        raw_period = row["parse_period"]
+        parse_period = raw_period if raw_period in ("daily", "weekly", "monthly") else "daily"
+        parse_label = {"daily": "解析次数", "weekly": "周解析次数", "monthly": "月解析次数"}[parse_period]
+        bonus_parse_col = f"bonus_{parse_period}_limit"
+        base_devices = int(user["max_devices"] or 0)
+        devices_unlimited = base_devices == 0
+        current_bonus_devices = int(user.get("bonus_devices") or 0)
+        current_devices = effective_max_devices(user)
+        current_bucket_limit = ((int(user["parse_limit"] or 0) if user["quota_reset"] == parse_period else 0)
+                                + int(user.get(bonus_parse_col) or 0))
+        device_cap, parse_cap = settings_service.user_quota_limits(cur)
+        blocked = []
+        if add_devices and not devices_unlimited and current_devices >= device_cap:
+            blocked.append(f"设备数已达上限（{device_cap} 台）")
+        if add_parse_limit and current_bucket_limit >= parse_cap:
+            blocked.append(f"{parse_label}已达上限（{parse_cap} 次）")
+        if blocked:
+            raise ValueError("账号" + "、".join(blocked) + "，不支持继续兑换此兑换码")
+        if not add_devices and not add_parse_limit:
+            raise ValueError("此兑换码未配置有效的设备或解析增量")
+
+        applied_devices = min(add_devices, device_cap - current_devices) if add_devices and not devices_unlimited else 0
+        applied_parse_limit = min(add_parse_limit, parse_cap - current_bucket_limit) if add_parse_limit else 0
+        if not applied_devices and not applied_parse_limit:
+            raise ValueError("当前账号设备数已不限，无需使用此兑换码")
+        new_bonus_devices = current_bonus_devices + applied_devices
+        new_bonus_parse = int(user.get(bonus_parse_col) or 0) + applied_parse_limit
+        warnings = []
+        if add_devices and not devices_unlimited and applied_devices < add_devices:
+            warnings.append(f"设备数最高只能提升到上限 {device_cap} 台，本次实际增加 {applied_devices} 台")
+        if add_parse_limit and applied_parse_limit < add_parse_limit:
+            warnings.append(f"{parse_label}最高只能提升到上限 {parse_cap} 次，本次实际增加 {applied_parse_limit} 次")
+        cur.execute(f"UPDATE app_users SET bonus_devices=?,{bonus_parse_col}=?,updated_at=? WHERE id=?",
+                    (new_bonus_devices, new_bonus_parse, db.now(), user["id"]))
+        user["bonus_devices"] = new_bonus_devices
+        user[bonus_parse_col] = new_bonus_parse
+        status = _public_quota(user)
+        result = {"kind": "quota", "parse_period": parse_period,
+                  "quota": {"max_devices": effective_max_devices(user), "parse_limit": status["limit"],
+                            "parse_used": status["used"], "remaining": status["remaining"],
+                            "parse_period": parse_period, "parse_buckets": status["buckets"],
+                            "unlimited": effective_max_devices(user) == 0},
+                  "requested": {"add_devices": add_devices, "add_parse_limit": add_parse_limit},
+                  "applied": {"add_devices": applied_devices, "add_parse_limit": applied_parse_limit},
+                  "limits": {"max_devices": device_cap, "parse_limit": parse_cap},
+                  "capped": {"devices": bool(add_devices and not devices_unlimited and applied_devices < add_devices),
+                             "parse_limit": bool(add_parse_limit and applied_parse_limit < add_parse_limit)},
+                  "warnings": warnings}
     else:
         result = {"kind": "registration"}
     cur.execute("INSERT INTO redemption_uses(code_id,user_id,username,purpose,created_at) VALUES(?,?,?,?,?)",
@@ -257,8 +420,9 @@ def list_codes(page: int = 1, size: int = 20, batch: str = "") -> dict:
     page, size = max(1, page), max(1, min(size, 100))
     where, args = (" WHERE batch=?", [batch]) if batch else ("", [])
     total = db.row("SELECT COUNT(*) c FROM redemption_codes" + where, args)["c"]
-    items = db.rows("SELECT id,code_hint,kind,points,plan_json,batch,status,expires_at,redeemed_username,redeemed_at,"
-                    "actor,created_at,max_uses,used_count FROM redemption_codes" + where + " ORDER BY id DESC LIMIT ? OFFSET ?",
+    items = db.rows("SELECT id,code_hint,kind,points,plan_json,add_devices,add_parse_limit,parse_period,batch,status,expires_at,"
+                    "redeemed_username,redeemed_at,actor,created_at,max_uses,used_count FROM redemption_codes" +
+                    where + " ORDER BY id DESC LIMIT ? OFFSET ?",
                     args + [size, (page-1)*size])
     for row in items:
         row["plan"] = json.loads(row.pop("plan_json") or "null")

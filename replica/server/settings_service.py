@@ -17,6 +17,8 @@
 | 服务用户 | `app_default_parse_limit` | 每周期解析次数（0=禁止解析） |
 | 服务用户 | `app_default_quota_reset` | 额度重置规则 daily/weekly/monthly |
 | 服务用户 | `app_default_expire_days` | 新用户有效期（天，0=永久） |
+| 用户配额上限 | `app_user_max_devices_limit` | 增量兑换可提升到的设备数上限 |
+| 用户配额上限 | `app_user_max_parse_limit` | 增量兑换可提升到的解析次数上限 |
 | 后台账号 | `admin_min_password` | 后台账号最小口令长度 |
 | 后台账号 | `admin_allow_delete_last` | 是否允许删除最后一个后台账号 |
 | 账号池 | `keepalive_enabled` / `keepalive_interval` / `keepalive_lead` | 保活开关与节奏 |
@@ -48,6 +50,9 @@ DEFAULT_PARSE_LIMIT = 300
 DEFAULT_ADMIN_MIN_PASSWORD = 8
 #: 新服务用户默认有效期天数（0 = 永久）
 DEFAULT_EXPIRE_DAYS = 0
+#: 兑换码提升用户配额的兜底上限，与此前账号字段的绝对边界一致。
+DEFAULT_USER_MAX_DEVICES_LIMIT = 10000
+DEFAULT_USER_MAX_PARSE_LIMIT = 1_000_000
 
 QUOTA_RESETS = ("daily", "weekly", "monthly")
 GATEWAY_MODES = ("vip_only", "all")
@@ -81,6 +86,8 @@ _INT_SPEC: dict[str, tuple[int, int | None, int | None]] = {
     "app_default_max_devices": (APP_DEFAULT_MAX_DEVICES, 0, 100),
     "app_default_parse_limit": (DEFAULT_PARSE_LIMIT, 0, 1000000),
     "app_default_expire_days": (DEFAULT_EXPIRE_DAYS, 0, 3650),
+    "app_user_max_devices_limit": (DEFAULT_USER_MAX_DEVICES_LIMIT, 1, DEFAULT_USER_MAX_DEVICES_LIMIT),
+    "app_user_max_parse_limit": (DEFAULT_USER_MAX_PARSE_LIMIT, 1, DEFAULT_USER_MAX_PARSE_LIMIT),
     "app_history_limit": (50, 1, 1000),
     "parse_record_retention_days": (PARSE_RECORD_RETENTION_DAYS, 1, 3650),
     "admin_min_password": (DEFAULT_ADMIN_MIN_PASSWORD, 6, 128),
@@ -139,6 +146,10 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "app_default_quota_reset",
         "app_default_expire_days",
     ]),
+    ("用户配额上限", "设备 / 解析增量兑换码可把账号提升到的最高配额；超出时只提升到上限并提示，已达上限不可继续兑换", [
+        "app_user_max_devices_limit",
+        "app_user_max_parse_limit",
+    ]),
     ("后台账号策略", "只影响「账号管理」页里创建/删除管理员账号", [
         "admin_min_password",
         "admin_allow_delete_last",
@@ -189,6 +200,8 @@ LABELS: dict[str, str] = {
     "app_default_parse_limit": "默认每周期解析次数",
     "app_default_quota_reset": "默认额度重置规则",
     "app_default_expire_days": "默认账号有效期（天）",
+    "app_user_max_devices_limit": "用户设备数上限",
+    "app_user_max_parse_limit": "用户解析次数上限",
     "app_history_limit": "每用户最多保留观看记录数",
     "parse_record_retention_days": "解析记录保留天数",
     "admin_min_password": "后台账号最小密码长度",
@@ -231,6 +244,8 @@ HINTS: dict[str, str] = {
     "app_default_parse_limit": "0 = 禁止解析；按周期计，用尽后需等下一周期",
     "app_default_quota_reset": "按北京时间每天/每周一/每月一日 00:00 重置",
     "app_default_expire_days": "0 = 永久有效",
+    "app_user_max_devices_limit": "默认 10000 台，范围 1–10000；兑换码增量叠加后的有效设备数（免费/套餐基础 + 兑换增量）最多提升到该值，超出部分不增加并提示，已达上限不可继续兑换；基础设备不限的账号不再累加设备",
+    "app_user_max_parse_limit": "默认 1000000 次，范围 1–1000000；指定解析周期（日/周/月）的总额度（免费/套餐基础 + 该周期兑换增量）最多提升到该值，超出部分不增加并提示，该周期已达上限不可继续兑换",
     "admin_min_password": "新建与重置后台账号时的最少位数",
     "admin_allow_delete_last": "关闭后至少保留一个管理员，避免把自己锁在后台外",
     "keepalive_enabled": "关闭后账号池不再自动续期，票过期只能重新扫码",
@@ -380,6 +395,36 @@ def app_default_expire_days() -> int:
     return int(get("app_default_expire_days"))
 
 
+def user_max_devices_limit() -> int:
+    return int(get("app_user_max_devices_limit"))
+
+
+def user_max_parse_limit() -> int:
+    return int(get("app_user_max_parse_limit"))
+
+
+def user_quota_limits(cur=None) -> tuple[int, int]:
+    """Return (max devices, max parse limit) for incremental redemptions.
+
+    When called inside a redemption transaction, read through its cursor so the
+    limits come from the same SQLite snapshot without opening another connection.
+    """
+    if cur is None:
+        return user_max_devices_limit(), user_max_parse_limit()
+    values = []
+    for key in ("app_user_max_devices_limit", "app_user_max_parse_limit"):
+        row = cur.execute("SELECT value FROM service_settings WHERE key=?", (key,)).fetchone()
+        raw = row["value"] if row is not None else ""
+        if str(raw).strip() == "":
+            values.append(_INT_SPEC[key][0])
+            continue
+        try:
+            values.append(_coerce(key, raw))
+        except ValueError:
+            values.append(_INT_SPEC[key][0])
+    return int(values[0]), int(values[1])
+
+
 def admin_min_password() -> int:
     return int(get("admin_min_password"))
 
@@ -495,6 +540,8 @@ def _item(key: str) -> dict[str, Any]:
         "default": SECRET_MASK if key in SECRET_KEYS and env_default(key) else env_default(key),
         "source": source_of(key),
         "type": "select" if key in _SELECT_SPEC or toggle else "password" if key in SECRET_KEYS else "text" if key in _TEXT_SPEC else "int",
+        "minimum": _INT_SPEC[key][1] if key in _INT_SPEC else None,
+        "maximum": _INT_SPEC[key][2] if key in _INT_SPEC else None,
         "choices": [0, 1] if toggle else list(_SELECT_SPEC[key][1]) if key in _SELECT_SPEC else [],
         "choice_labels": {"0": "关闭", "1": "开启"} if toggle else _choice_labels(key),
         "max_length": _TEXT_SPEC[key][1] if key in _TEXT_SPEC else None,

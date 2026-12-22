@@ -337,6 +337,19 @@ class RegistrationOAuth(unittest.TestCase):
         self.assertNotIn(ticket, logs)
         self.assertNotIn(code.replace("-", ""), json.dumps(db.rows("SELECT * FROM app_oauth_flows")))
 
+    def test_oauth_registration_clamps_quota_code_and_returns_cap_warning(self):
+        self.oauth_config()
+        settings.update({"app_user_max_devices_limit": 4, "app_user_max_parse_limit": 320})
+        code = self.code(kind="quota", add_devices=2, add_parse_limit=50)
+        exchanged = self.exchange(self.callback(self.start(registration_code=code)))
+        self.assertEqual(exchanged.status_code, 200, exchanged.text)
+        payload = exchanged.json()
+        self.assertEqual(payload["msg"], "授权注册成功；设备数最高只能提升到上限 4 台，本次实际增加 1 台；"
+                                         "解析次数最高只能提升到上限 320 次，本次实际增加 20 次")
+        self.assertEqual((payload["user"]["max_devices"], payload["user"]["parse_limit"]), (4, 320))
+        self.assertEqual(db.row("SELECT used_count FROM redemption_codes")["used_count"], 1)
+        self.assertEqual(db.row("SELECT COUNT(*) n FROM redemption_uses")["n"], 1)
+
     def test_legacy_code_migration_preserves_spent_codes_and_is_repeatable(self):
         legacy_path = Path(_TMP.name) / "legacy.db"
         legacy_path.unlink(missing_ok=True)

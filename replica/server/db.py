@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 import threading
 import time
@@ -440,7 +441,10 @@ CREATE TABLE IF NOT EXISTS user_subscriptions (
 CREATE INDEX IF NOT EXISTS ix_subscriptions_user ON user_subscriptions(user_id,id DESC);
 CREATE TABLE IF NOT EXISTS redemption_codes (
     id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT UNIQUE NOT NULL, code_hint TEXT NOT NULL,
-    kind TEXT NOT NULL CHECK(kind IN ('points','plan','registration')), points INTEGER NOT NULL DEFAULT 0,
+    kind TEXT NOT NULL CHECK(kind IN ('points','plan','registration','quota')), points INTEGER NOT NULL DEFAULT 0,
+    add_devices INTEGER NOT NULL DEFAULT 0 CHECK(add_devices>=0),
+    add_parse_limit INTEGER NOT NULL DEFAULT 0 CHECK(add_parse_limit>=0),
+    parse_period TEXT NOT NULL DEFAULT 'daily' CHECK(parse_period IN ('daily','weekly','monthly')),
     plan_id INTEGER REFERENCES subscription_plans(id), plan_json TEXT, batch TEXT NOT NULL,
     status INTEGER NOT NULL DEFAULT 1 CHECK(status IN (0,1)), expires_at INTEGER,
     redeemed_by INTEGER REFERENCES app_users(id) ON DELETE SET NULL, redeemed_username TEXT, redeemed_at INTEGER,
@@ -568,6 +572,9 @@ TABLE_EXTRA_COLUMNS: dict[str, list[tuple[str, str]]] = {
     "redemption_codes": [
         ("max_uses", "INTEGER NOT NULL DEFAULT 1"),
         ("used_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("add_devices", "INTEGER NOT NULL DEFAULT 0"),
+        ("add_parse_limit", "INTEGER NOT NULL DEFAULT 0"),
+        ("parse_period", "TEXT NOT NULL DEFAULT 'daily'"),
     ],
     "accounts": ACCOUNT_EXTRA_COLUMNS,
     # 后台系统账号的备注（「账号管理」页展示/编辑）
@@ -596,6 +603,21 @@ TABLE_EXTRA_COLUMNS: dict[str, list[tuple[str, str]]] = {
         ("quota_period", "TEXT NOT NULL DEFAULT ''"),
         ("points", "INTEGER NOT NULL DEFAULT 0 CHECK(points>=0)"),
         ("subscription_id", "INTEGER"),
+        # 分层配额：free_* 是注册免费额度，max_devices/parse_limit 是当前生效基础额度
+        # （免费或套餐覆盖，管理员可改），bonus_* 是兑换码增量，独立叠加。
+        ("free_max_devices", "INTEGER"),
+        ("free_parse_limit", "INTEGER"),
+        ("free_quota_reset", "TEXT"),
+        ("bonus_devices", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_daily_limit", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_weekly_limit", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_monthly_limit", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_daily_used", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_weekly_used", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_monthly_used", "INTEGER NOT NULL DEFAULT 0"),
+        ("bonus_daily_period", "TEXT NOT NULL DEFAULT ''"),
+        ("bonus_weekly_period", "TEXT NOT NULL DEFAULT ''"),
+        ("bonus_monthly_period", "TEXT NOT NULL DEFAULT ''"),
     ],
     # 设备级清晰度：default_defn=客户端未指定时默认档，max_defn=上限（空=不限）。
     # 旧库靠这里自动补列；新库的 CREATE TABLE 也带这两列。
@@ -609,13 +631,23 @@ TABLE_EXTRA_COLUMNS: dict[str, list[tuple[str, str]]] = {
 
 def init_db(seed: bool = True) -> None:
     with cursor() as cur:
-        # Upgrade the legacy CHECK constraint without losing code IDs or audit data.
+        # Upgrade the legacy kind CHECK constraint without losing code IDs or audit data.
         old_codes = cur.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='redemption_codes'").fetchone()
-        if old_codes and "'registration'" not in old_codes[0]:
+        old_sql = old_codes[0] if old_codes else ""
+        missing_kinds = [kind for kind in ("registration", "quota") if f"'{kind}'" not in old_sql]
+        if old_codes and missing_kinds:
             cur.execute("PRAGMA foreign_keys=OFF")
             cur.execute("BEGIN IMMEDIATE")
-            upgraded = old_codes[0].replace("redemption_codes", "redemption_codes_upgrade", 1)
-            upgraded = upgraded.replace("'plan'", "'plan','registration'")
+            upgraded = old_sql.replace("redemption_codes", "redemption_codes_upgrade", 1)
+            upgraded, changed = re.subn(
+                r"(kind\s+TEXT\s+NOT NULL\s+CHECK\s*\(\s*kind\s+IN\s*\()([^)]*)(\))",
+                lambda match: match.group(1) + match.group(2) + "".join(",'" + kind + "'" for kind in missing_kinds) + match.group(3),
+                upgraded, count=1, flags=re.IGNORECASE,
+            )
+            if changed != 1:
+                cur.connection.rollback()
+                cur.execute("PRAGMA foreign_keys=ON")
+                raise RuntimeError("无法升级兑换码类型约束")
             cur.execute(upgraded)
             cur.execute("INSERT INTO redemption_codes_upgrade SELECT * FROM redemption_codes")
             cur.execute("DROP TABLE redemption_codes")
@@ -654,6 +686,13 @@ def init_db(seed: bool = True) -> None:
                     cur.execute(f"ALTER TABLE {table} ADD COLUMN {name} {coltype}")
                 except Exception:
                     pass
+        # 分层配额首次升级：保留现有账号当前额度作为基础/免费额度，兑换增量从 0 开始。
+        user_columns = {column[1] for column in cur.execute("PRAGMA table_info(app_users)").fetchall()}
+        if {"max_devices", "parse_limit", "quota_reset", "free_max_devices", "free_parse_limit",
+            "free_quota_reset"}.issubset(user_columns):
+            cur.execute("UPDATE app_users SET free_max_devices=max_devices,free_parse_limit=parse_limit,"
+                        "free_quota_reset=quota_reset WHERE free_max_devices IS NULL OR free_parse_limit IS NULL "
+                        "OR free_quota_reset IS NULL OR free_quota_reset=''")
         cur.execute("UPDATE redemption_codes SET used_count=1 WHERE redeemed_at IS NOT NULL AND used_count=0")
         cur.execute("INSERT INTO redemption_uses(code_id,user_id,username,purpose,created_at) "
                     "SELECT id,redeemed_by,COALESCE(redeemed_username,''),'redeem',redeemed_at FROM redemption_codes c "

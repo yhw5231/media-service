@@ -97,6 +97,21 @@ async def admin_create_codes(request: Request, authorization: str | None = Heade
     return _result(lambda: membership.create_codes(body, actor), "batch", "兑换码仅本次显示，请及时复制保存")
 
 
+@router.post("/admin/api/redemption-codes/import")
+async def admin_import_codes(request: Request, authorization: str | None = Header(default=None)):
+    actor = await require_admin(authorization)
+    if isinstance(actor, JSONResponse):
+        return actor
+    body = await _body(request)
+    result = _result(lambda: membership.import_codes(body, actor), "import")
+    if isinstance(result, JSONResponse):
+        return result
+    if result.get("code") == 0:
+        count = result["import"]["imported"]
+        result["msg"] = f"已导入 {count} 个兑换码" if count else "没有新增兑换码"
+    return result
+
+
 @router.patch("/admin/api/redemption-codes/{code_id}")
 async def admin_code_status(code_id: int, request: Request, authorization: str | None = Header(default=None)):
     actor = await require_admin(authorization)
@@ -146,4 +161,12 @@ async def user_redeem(request: Request):
     if deny:
         return deny
     body = await _body(request)
-    return _result(lambda: membership.redeem(user["id"], body.get("code")), message="兑换成功")
+    try:
+        result = membership.redeem(user["id"], body.get("code"))
+    except ValueError as exc:
+        return _err(str(exc))
+    message = "兑换成功"
+    warnings = result.get("warnings") or []
+    if warnings:
+        message += "；" + "；".join(warnings)
+    return {"code": 0, "msg": message, "data": result}

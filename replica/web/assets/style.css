@@ -836,6 +836,8 @@ a.record-url:hover { color: #cfe0ff; text-decoration: underline; }
 .membership-modal { width: min(600px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; }
 .membership-modal .form-error { color: var(--red, #ff8795); }
 .membership-codes { display: block; min-height: 150px; margin-bottom: 10px; font-family: var(--mono, monospace); resize: vertical; }
+.membership-import-codes { display: block; min-height: 150px; margin-bottom: 10px; resize: vertical; }
+.membership-import-result { margin: 12px 0 2px; }
 .membership-summary { white-space: pre-line; overflow-wrap: anywhere; }
 .membership-history { margin-top: 16px; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

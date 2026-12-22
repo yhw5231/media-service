@@ -31,10 +31,10 @@
       '<div class="binding-devices" data-bind="devices"></div></div></section>' +
       '<section class="card" data-bind="membership" hidden><div class="card-head"><h2>我的积分与套餐</h2></div><div class="card-body">' +
       '<p class="membership-summary" data-bind="summary"></p>' +
-      '<form data-bind="redeem"><label class="field"><span class="label">兑换码（积分充值 / 套餐开通）</span><input class="input" data-bind="redeem-code" maxlength="80" autocomplete="off" required></label>' +
+      '<form data-bind="redeem"><label class="field"><span class="label">兑换码（积分充值 / 套餐开通 / 设备与解析增量）</span><input class="input" data-bind="redeem-code" maxlength="80" autocomplete="off" required></label>' +
       '<button class="btn btn-primary" data-bind="redeem-submit">兑换</button></form>' +
       '<form class="membership-history" data-bind="purchase"><label class="field"><span class="label">选择订阅套餐</span><select class="select" data-bind="plans" required></select></label>' +
-      '<p class="hint membership-summary" data-bind="plan-detail"></p><p class="hint">确认后扣除积分，套餐权益立即替换并重置本期解析用量；有效期在原到期时间上叠加，已到期从当前时间起算。永久账号将转为套餐有效期。</p>' +
+      '<p class="hint membership-summary" data-bind="plan-detail"></p><p class="hint">确认后扣除积分，套餐设备数和解析次数分别替换注册免费基础额度，套餐基础解析用量重置；兑换码设备与各周期解析增量继续叠加并保留用量。有效期在原到期时间上叠加，已到期从当前时间起算。永久账号将转为套餐有效期。</p>' +
       '<button class="btn btn-primary" data-bind="purchase-submit">确认积分购买 / 续期</button></form>' +
       '<div class="membership-history"><h3>积分流水</h3><div data-bind="ledger"></div><div class="card-tools"><button class="btn btn-sm" data-bind="ledger-prev">上一页</button><span class="hint" data-bind="ledger-page"></span><button class="btn btn-sm" data-bind="ledger-next">下一页</button></div></div>' +
       '<div class="membership-history"><h3>套餐开通记录</h3><div data-bind="subscriptions"></div><div class="card-tools"><button class="btn btn-sm" data-bind="subscriptions-prev">上一页</button><span class="hint" data-bind="subscriptions-page"></span><button class="btn btn-sm" data-bind="subscriptions-next">下一页</button></div></div>' +
@@ -126,9 +126,24 @@
       q('account').hidden = false;
       q('name').textContent = user.username;
       var quota = user.parse_quota;
-      q('quota').textContent = '剩余解析次数 ' + quota.remaining + ' / ' + quota.limit + '，' +
-        ({ daily: '每天', weekly: '每周', monthly: '每月' })[quota.reset] + '重置';
+      var deviceQuota = user.quota || {};
+      var overDevice = !deviceQuota.unlimited && deviceQuota.used_devices > deviceQuota.max_devices;
+      var deviceLabel = deviceQuota.unlimited ? '不限（已授权 ' + deviceQuota.used_devices + ' 台）' :
+        deviceQuota.used_devices + ' / ' + deviceQuota.max_devices + ' 台' + (overDevice ? '（已超出上限，已有设备仍可用，暂不能新增）' : '');
+      var buckets = quota.buckets || [];
+      var activeBuckets = buckets.filter(function (b) { return b.limit > 0 || b.used > 0; });
+      var bucketBrief = activeBuckets.map(function (b) { return b.label + ' ' + b.remaining + '/' + b.limit; }).join(' · ');
+      q('quota').textContent = '设备授权 ' + deviceLabel + '；剩余解析次数 ' + quota.remaining + ' / ' + quota.limit +
+        (bucketBrief ? '（' + bucketBrief + '）' : '');
+      var baseDevice = deviceQuota.base_max_devices === 0 ? '不限' : (deviceQuota.base_max_devices || 0) + ' 台';
+      var deviceDetail = (deviceQuota.base_source === 'plan' ? '套餐基础 ' : '注册免费基础 ') + baseDevice +
+        ' + 兑换增量 ' + (deviceQuota.bonus_devices || 0) + ' 台';
       q('summary').textContent = '积分余额：' + user.points + '\n当前套餐：' + (user.subscription ? user.subscription.plan.name : '未订阅') +
+        '\n设备授权：' + deviceLabel + '（' + deviceDetail + '）' +
+        '\n解析总额度：' + quota.limit + ' 次（剩余 ' + quota.remaining + ' 次，扣减顺序：日 → 周 → 月）' +
+        '\n' + (activeBuckets.length ? activeBuckets.map(function (b) {
+          return b.label + '：' + b.limit + ' 次（基础 ' + b.base_limit + ' + 兑换增量 ' + b.bonus_limit + '，已用 ' + b.used + '，剩余 ' + b.remaining + '）';
+        }).join('\n') : '解析分桶：暂无解析额度') +
         '\n账号到期：' + (user.expire_at ? date(user.expire_at) : '永久') + (user.state === 'expired' ? '（已到期，可在下方购买或兑换续期）' : '');
       q('membership').hidden = false;
       q('devices').replaceChildren.apply(q('devices'), user.devices.map(function (device) {
@@ -223,10 +238,14 @@
     }
     q('plans').addEventListener('change', function () { pendingPurchase = null; planDetail(); });
     q('redeem').addEventListener('submit', action(async function () {
-      await api('/api/v1/app/redeem', {code:q('redeem-code').value});
+      var redeemed = await api('/api/v1/app/redeem', {code:q('redeem-code').value});
       if (!active) return;
       q('redeem-code').value = ''; walletPage = subscriptionPage = 1;
-      await refresh(); note('兑换成功，积分与套餐权益已更新');
+      await refresh();
+      var redeemedInfo = redeemed.data || {};
+      var capped = redeemedInfo.kind === 'quota' && redeemedInfo.warnings && redeemedInfo.warnings.length;
+      note(capped ? (redeemed.msg || '兑换成功；' + redeemedInfo.warnings.join('；')) :
+        redeemedInfo.kind === 'quota' ? '兑换成功，账号设备数和解析次数已增加' : '兑换成功，账号权益已更新');
     }));
     q('purchase').addEventListener('submit', action(async function () {
       var id = q('plans').value;
@@ -260,7 +279,7 @@
       if (!active) return;
       token = data.token; sessionStorage.setItem('tvk_user_token', token);
       q('register-password').value = ''; q('register-code').value = '';
-      await refresh(); note('注册成功');
+      await refresh(); note(data.msg || '注册成功');
     }));
     q('oauth-submit').addEventListener('click', action(async function () {
       var data = await api('/api/v1/app/oauth/yaohuo/start', {
@@ -293,15 +312,17 @@
         q('oauth-hint').textContent = !config.oauth_register_enabled ? '仅限已关联的妖火账号登录，第三方注册已关闭。' :
           (config.registration_code_required ? '首次授权注册需填写注册码；已有账号可直接授权登录。' : '首次授权将自动创建账号，已有账号直接登录。');
       } catch (err) { if (active) note(err.message); }
-      var fragment = new URLSearchParams(window.location.hash.slice(1));
+      var fragment = new URLSearchParams(window.location.hash.slice(1)), pendingNotice = '';
       if (window.location.pathname === '/bind' && (fragment.has('oauth_ticket') || fragment.has('oauth_error'))) {
         history.replaceState(null, '', window.location.pathname + window.location.search);
         if (fragment.has('oauth_error')) { note(fragment.get('oauth_error')); return; }
         var data = await api('/api/v1/app/oauth/yaohuo/exchange', {ticket:fragment.get('oauth_ticket')});
         if (!active) return;
         token = data.token; sessionStorage.setItem('tvk_user_token', token);
+        if (data.msg && data.msg !== '授权登录成功') pendingNotice = data.msg;
       }
       if (token) await refresh();
+      if (pendingNotice) note(pendingNotice);
     }
     action(initialize)();
     return function () {

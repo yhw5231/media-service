@@ -1253,23 +1253,43 @@
     return html;
   }
 
-  function planSelect(plans) {
-    return '<label class="field"><span class="label">订阅套餐</span><select class="select" name="plan_id" required>' + plans.map(function (p) {
-      return '<option value="' + p.id + '">' + esc(p.name) + ' · ' + p.duration_days + ' 天 · ' + p.price_points + ' 积分 · ' +
+  function planSelect(plans, label) {
+    return '<label class="field"><span class="label">' + esc(label || '订阅套餐') + '</span><select class="select" name="plan_id" required>' + plans.map(function (p) {
+      return '<option value="' + p.id + '">' + esc(p.name) + (p.status === 0 ? '（已下架）' : '') + ' · ' + p.duration_days + ' 天 · ' + p.price_points + ' 积分 · ' +
         (p.max_devices || '不限') + ' 台 · ' + p.parse_limit + ' 次/' + ({daily:'天',weekly:'周',monthly:'月'})[p.quota_reset] + '</option>';
     }).join('') + '</select></label>';
   }
 
+  function syncCodeKind(form) {
+    var select = form.querySelector('[name=kind]');
+    function sync() {
+      form.querySelectorAll('[data-code-fields]').forEach(function (section) {
+        section.hidden = section.dataset.codeFields !== select.value;
+        section.querySelectorAll('input,select').forEach(function (el) { el.disabled = section.hidden; });
+      });
+    }
+    select.addEventListener('change', sync); sync();
+  }
+
+  function quotaCodeFields(devices, parses) {
+    return '<div data-code-fields="quota"><div class="form-grid c3">' +
+      inputField('add_devices', '增加设备授权数（0 不加）', devices, 'type="number" min="0" max="10000" required') +
+      inputField('add_parse_limit', '增加解析次数（0 不加）', parses, 'type="number" min="0" max="1000000" required') +
+      '<label class="field"><span class="label">解析增量周期</span><select class="select" name="parse_period"><option value="daily">每天（日解析）</option><option value="weekly">每周（周解析）</option><option value="monthly">每月（月解析）</option></select></label>' +
+      '</div><p class="hint">设备和解析增量均独立叠加在注册免费额度或当前套餐上，不改变到期时间、积分或重置周期；设备数不限的账号不再累加设备，两项至少填写一项正数。解析增量按所选日 / 周 / 月周期重置，扣减顺序为日 → 周 → 月；实际上限受「系统设置 → 用户配额上限」约束，将超出时只提升到上限并提示，已达上限不可继续兑换。</p></div>';
+  }
+
   async function renderMembership(view) {
     var seq = state.renderSeq, plans = [], codePage = 1, ledgerPage = 1, subscriptionPage = 1, sizes = {};
-    view.innerHTML = pageHead('积分与套餐', '套餐权益、一次性兑换码、积分流水与开通记录',
+    view.innerHTML = pageHead('积分与套餐', '套餐权益、兑换码生成与导入、积分流水与开通记录',
       '<button class="btn btn-sm btn-ghost" id="membership-refresh">刷新</button>') +
       '<div class="stack"><section class="card"><div class="card-head"><h2>订阅套餐</h2><button class="btn btn-primary" id="plan-create">新建套餐</button></div>' +
-      '<div class="card-body"><p class="hint">购买 / 开通后权益立即替换，本期解析用量清零，有效期在原到期时间上叠加；已到期从当前时间起算。永久账号转为套餐有效期。修改套餐不追溯已开通权益与已发行兑换码。</p></div><div id="membership-plans"></div></section>' +
-      '<section class="card"><div class="card-head"><h2>兑换码</h2><button class="btn btn-primary" id="code-create">批量生成兑换码</button></div>' +
-      '<div class="card-body"><p class="hint">支持积分充值码、套餐开通码和注册码；每码可配置使用次数，同一账号只能使用一次。完整码仅生成时显示一次。用户在 <a href="/bind" target="_blank" rel="noopener">用户中心</a> 注册或兑换。</p>' +
+      '<div class="card-body"><p class="hint">购买 / 开通后套餐设备与解析分别替换注册免费基础额度并清零套餐基础解析用量；兑换码设备 / 多周期解析增量继续叠加且保留各自用量。有效期在原到期时间上叠加；已到期从当前时间起算。永久账号转为套餐有效期。修改套餐不追溯已开通权益与已发行兑换码。</p></div><div id="membership-plans"></div></section>' +
+      '<section class="card"><div class="card-head"><h2>兑换码</h2><div class="card-tools"><button class="btn btn-ghost" id="code-import">批量导入兑换码</button><button class="btn btn-primary" id="code-create">批量生成兑换码</button></div></div>' +
+      '<div class="card-body"><p class="hint">支持积分充值码、套餐开通码、注册码和设备 / 解析增量码；每码可配置使用次数，同一账号只能使用一次。完整码仅生成时显示一次。用户在 <a href="/bind" target="_blank" rel="noopener">用户中心</a> 注册或兑换。</p>' +
       '<div id="code-output" hidden><p class="hint" id="code-batch-label"></p><textarea class="input membership-codes" id="code-values" readonly aria-label="本次生成的兑换码"></textarea>' +
-      '<button class="btn btn-sm" id="code-copy">复制本批兑换码</button></div></div><div id="membership-codes"></div></section>' +
+      '<button class="btn btn-sm" id="code-copy">复制本批兑换码</button></div>' +
+      '<div class="notice membership-import-result" id="code-import-result" role="status" hidden></div></div><div id="membership-codes"></div></section>' +
       '<section class="card"><div class="card-head"><h2>积分流水 / 开通记录</h2></div><form class="card-body form-row" id="membership-filter">' +
       '<input class="input" type="number" min="1" step="1" id="membership-user" placeholder="用户 ID（空为全部）" aria-label="筛选用户 ID">' +
       '<button class="btn btn-primary">查询</button></form><div class="card-body"><h3>积分流水</h3></div><div id="membership-ledger"></div>' +
@@ -1299,10 +1319,19 @@
           '<td class="nowrap"><button class="btn btn-xs" data-plan-edit="' + p.id + '">编辑</button> <button class="btn btn-xs" data-plan-toggle="' + p.id + '">' + (p.status ? '下架' : '上架') + '</button></td></tr>';
       }).join(''));
     }
+    function codeContent(c) {
+      if (c.kind === 'registration') return '注册码';
+      if (c.kind === 'points') return c.points + ' 积分';
+      if (c.kind === 'plan') return c.plan ? c.plan.name + ' · ' + c.plan.duration_days + ' 天' : '套餐开通码';
+      var parts = [];
+      if (c.add_devices) parts.push('设备 +' + c.add_devices + ' 台');
+      if (c.add_parse_limit) parts.push('解析 +' + c.add_parse_limit + ' 次/' + ({daily:'日',weekly:'周',monthly:'月'}[c.parse_period] || '日'));
+      return '设备 / 解析增量' + (parts.length ? ' · ' + parts.join(' · ') : '');
+    }
     function loadCodes() {
       return paged('membership-codes', '/admin/api/redemption-codes', codePage, ['尾号', '兑换内容', '批次', '状态', '已用 / 可用次数', '兑换截止', '最近使用用户', '操作'], function (c) {
         var label = ({unused:'未使用',partial:'使用中',redeemed:'次数已用完',disabled:'已停用',expired:'已过期'})[c.state];
-        return '<tr><td class="mono">****' + esc(c.code_hint) + '</td><td>' + esc(c.kind === 'registration' ? '注册码' : c.kind === 'points' ? c.points + ' 积分' : c.plan.name + ' · ' + c.plan.duration_days + ' 天') + '</td>' +
+        return '<tr><td class="mono">****' + esc(c.code_hint) + '</td><td>' + esc(codeContent(c)) + '</td>' +
           '<td class="mono">' + esc(c.batch) + '</td><td>' + esc(label) + '</td><td>' + c.used_count + ' / ' + c.max_uses + '（剩余 ' + c.remaining_uses + '）</td><td class="nowrap">' + (c.expires_at ? fmtTime(c.expires_at) : '不限') + '</td><td>' + esc(c.redeemed_username || '—') + '</td><td>' +
           (c.state === 'unused' || c.state === 'partial' || c.state === 'disabled' ? '<button class="btn btn-xs" data-code-id="' + c.id + '" data-status="' + (c.status ? 0 : 1) + '">' + (c.status ? '停用' : '恢复') + '</button>' : '—') + '</td></tr>';
       }, function (p) { codePage = p; loadCodes(); });
@@ -1337,23 +1366,15 @@
     view.querySelector('#membership-filter').addEventListener('submit', function (e) { e.preventDefault(); ledgerPage = subscriptionPage = 1; loadLedger(); loadSubscriptions(); });
     view.querySelector('#code-copy').addEventListener('click', async function () { toast(await copyText(view.querySelector('#code-values').value) ? '本批兑换码已复制' : '复制失败，请手动选择文本复制', 'info'); });
     view.querySelector('#code-create').addEventListener('click', async function () {
-      await formDialog({title:'批量生成兑换码', message:'注册码仅用于建号；积分码、套餐码也可在注册时使用并领取权益。每个账号对同一码只能使用一次，完整码仅本次显示。',
-        html:'<label class="field"><span class="label">类型</span><select class="select" name="kind"><option value="points">积分充值码</option><option value="plan">套餐开通码</option><option value="registration">注册码</option></select></label>' +
+      await formDialog({title:'批量生成兑换码', message:'注册码仅用于建号；积分码、套餐码、设备 / 解析增量码也可在注册时使用并领取权益。每个账号对同一码只能使用一次，完整码仅本次显示。',
+        html:'<label class="field"><span class="label">类型</span><select class="select" name="kind"><option value="points">积分充值码</option><option value="plan">套餐开通码</option><option value="registration">注册码</option><option value="quota">设备 / 解析增量码</option></select></label>' +
           '<div data-code-fields="points">' + inputField('points', '每个积分码的积分', 100, 'type="number" min="1" max="1000000000" required') + '</div>' +
           '<div data-code-fields="plan">' + planSelect(plans.filter(function (p) { return p.status === 1; })) + '</div>' +
+          quotaCodeFields(1, 100) +
           '<div class="form-grid c2">' + inputField('count', '生成数量（1-100）', 1, 'type="number" min="1" max="100" required') +
           inputField('max_uses', '每码可用次数', 1, 'type="number" min="1" max="1000000" required') +
           inputField('expire_days', '兑换码有效天数（0 不限）', 0, 'type="number" min="0" max="36500" required') + '</div>',
-        mount: function (form) {
-          var select = form.querySelector('[name=kind]');
-          function sync() {
-            form.querySelectorAll('[data-code-fields]').forEach(function (section) {
-              section.hidden = section.dataset.codeFields !== select.value;
-              section.querySelectorAll('input,select').forEach(function (el) { el.disabled = section.hidden; });
-            });
-          }
-          select.addEventListener('change', sync); sync();
-        },
+        mount: syncCodeKind,
         save: async function (data) {
           var result = await api('/admin/api/redemption-codes', {method:'POST',body:data});
           if (!alive()) return;
@@ -1361,6 +1382,34 @@
           view.querySelector('#code-values').value = result.batch.codes.join('\n');
           view.querySelector('#code-batch-label').textContent = '批次 ' + result.batch.batch + ' · 请复制保存后再离开页面';
           codePage = 1; await loadCodes(); toast(result.msg, 'success');
+        }
+      });
+    });
+    view.querySelector('#code-import').addEventListener('click', async function () {
+      await formDialog({title:'批量导入兑换码', confirmText:'确认导入',
+        message:'用于数据丢失时恢复已保存的兑换码。请选择原兑换码类型并填写丢失的权益配置；每码可用次数和有效期从导入时重新计算。已存在的码会跳过，不会覆盖其类型、次数或使用记录。',
+        html:'<label class="field"><span class="label">兑换码类型</span><select class="select" name="kind"><option value="points">积分充值码</option><option value="plan">套餐开通码</option><option value="registration">注册码</option><option value="quota">设备 / 解析增量码</option></select></label>' +
+          '<div data-code-fields="points">' + inputField('points', '每个积分码的积分', 100, 'type="number" min="1" max="1000000000" required') + '</div>' +
+          '<div data-code-fields="plan">' + planSelect(plans, '套餐（按当前配置生成权益快照）') + (plans.length ? '' : '<p class="hint">暂无套餐，请先创建套餐再导入套餐码。</p>') + '</div>' +
+          quotaCodeFields(1, 100) +
+          '<div class="form-grid c2">' + inputField('max_uses', '每码可用次数', 1, 'type="number" min="1" max="1000000" required') +
+          inputField('expire_days', '兑换码有效天数（0 不限）', 0, 'type="number" min="0" max="36500" required') + '</div>' +
+          '<label class="field"><span class="label">兑换码（每行一个）</span><textarea class="textarea mono membership-import-codes" name="codes" rows="7" maxlength="500000" autocomplete="off" spellcheck="false" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX" required></textarea></label>' +
+          '<p class="hint">支持换行、逗号或分号分隔；不区分大小写，可带或不带短横线。单次最多 5000 个，仅保存摘要，不保存或回显完整兑换码。</p>',
+        mount: syncCodeKind,
+        save: async function (data) {
+          var result = await api('/admin/api/redemption-codes/import', {method:'POST',body:data});
+          if (!alive()) return;
+          var info = result.import || {};
+          var summary = '导入结果：新增 ' + (info.imported || 0) + ' 个';
+          if (info.skipped_existing) summary += '，已存在跳过 ' + info.skipped_existing + ' 个';
+          if (info.skipped_duplicate) summary += '，本次重复跳过 ' + info.skipped_duplicate + ' 个';
+          if (info.imported && info.batch) summary += '；恢复批次 ' + info.batch;
+          var notice = view.querySelector('#code-import-result');
+          notice.textContent = summary + '。';
+          notice.hidden = false;
+          if (info.imported) { codePage = 1; await loadCodes(); }
+          toast(result.msg || '导入完成', info.imported ? 'success' : 'info');
         }
       });
     });
@@ -1496,13 +1545,25 @@
     var initial = (u.nick || u.username || '?').slice(0, 1).toUpperCase();
     var quota = u.max_devices == 0 ? '不限' : (u.max_devices || 0) + ' 台';
     var dev = '<span class="mono">' + esc(u.device_count || 0) + '</span><span class="dim"> / ' + esc(quota) + '</span>';
+    if (u.max_devices > 0 && (u.device_count || 0) > u.max_devices) {
+      dev += '<div class="hint">已超限：已有设备仍可用，暂不能新增</div>';
+    }
+    var bucketLabels = {daily:'日', weekly:'周', monthly:'月'};
+    var buckets = (u.quota && u.quota.buckets) || [];
+    var parseDetail = buckets.filter(function (b) { return b.limit || b.used; }).map(function (b) {
+      return bucketLabels[b.period] + ' ' + fmtNum(b.remaining) + '/' + fmtNum(b.limit);
+    }).join(' · ') || '暂无解析额度';
+    var baseSource = u.base_source === 'plan' ? '当前套餐基础' : '注册免费基础';
+    var deviceParts = (u.base_source === 'plan' ? '套餐基础 ' : '免费基础 ') + (u.base_max_devices == 0 ? '不限' : (u.base_max_devices || 0) + ' 台') +
+      ' + 兑换增量 ' + (u.bonus_devices || 0) + ' 台';
     var detail = '<div class="kv-grid">' +
       kv('username', u.username || '—') + kv('nick', u.nick || '—') +
       kv('phone', u.phone || '—') + kv('email', u.email || '—') +
       kv('注册方式', u.registration ? ({normal:'普通注册',yaohuo:'妖火授权',legacy:'历史账号'})[u.registration.source] || u.registration.source : '管理员创建') +
       kv('注册 IP', u.registration && u.registration.ip || '—') + kv('注册设备标识', u.registration && u.registration.device_id || '—') +
-      kv('max_devices', quota) + kv('已授权设备', u.device_count_all == null ? '—' : u.device_count_all) +
-      kv('解析剩余 / 总量', u.quota.remaining + ' / ' + u.quota.limit) + kv('下次重置（北京时间）', fmtBeijingTime(u.quota.next_reset_at)) +
+      kv('有效设备数', quota + '（' + deviceParts + '）') + kv('已授权设备', u.device_count_all == null ? '—' : u.device_count_all) +
+      kv('解析剩余 / 总量', u.quota.remaining + ' / ' + u.quota.limit) + kv('解析分桶（日→周→月）', parseDetail) +
+      kv('基础配额来源', baseSource) + kv('基础重置（北京时间）', fmtBeijingTime(u.quota.next_reset_at)) +
       kv('request_count', u.request_count || 0) + kv('created_at', fmtTime(u.created_at)) +
       kv('updated_at', fmtTime(u.updated_at)) + kv('remark', u.remark || '—') +
       '</div>' +
@@ -1515,7 +1576,7 @@
       '<div class="cell-user-text"><strong>' + esc(u.nick || u.username) + '</strong><em>' + esc(u.username) + '</em></div></div></td>' +
       '<td>' + badge(st.text, st.cls, true) + '</td>' +
       '<td>' + dev + '</td>' +
-      '<td class="nowrap">' + fmtNum(u.quota.remaining) + ' / ' + fmtNum(u.quota.limit) + '<div class="hint">' + ({daily:'每天',weekly:'每周',monthly:'每月'})[u.quota_reset] + '重置 · 已用 ' + fmtNum(u.quota.used) + '</div></td>' +
+      '<td class="nowrap">' + fmtNum(u.quota.remaining) + ' / ' + fmtNum(u.quota.limit) + '<div class="hint">' + esc(parseDetail) + ' · 已用 ' + fmtNum(u.quota.used) + '</div></td>' +
       '<td class="nowrap">' + fmtNum(u.points) + ' 积分<div class="hint">' + esc(u.subscription ? u.subscription.plan.name : '未订阅套餐') + '</div></td>' +
       '<td class="num nowrap">' + (u.expire_at ? fmtTime(u.expire_at) : '<span class="dim">永久</span>') + '</td>' +
       '<td class="w-act nowrap">' +
@@ -1551,12 +1612,14 @@
     try {
       if (act === 'quota') {
         var user = state.members.items.find(function (item) { return String(item.id) === id; });
+        var baseDevices = user.base_max_devices == null ? user.max_devices : user.base_max_devices;
+        var baseParse = user.base_parse_limit == null ? user.parse_limit : user.base_parse_limit;
         await formDialog({
           title: '编辑服务用户 · ' + name,
-          message: '有效天数留空保留当前到期时间；填写后从保存时起算，0 表示永久。当前到期：' + (user.expire_at ? fmtTime(user.expire_at) : '永久'),
+          message: '此处编辑基础设备数和基础解析次数（注册免费或当前套餐，兑换码增量独立叠加、不会在此扣除）。有效天数留空保留当前到期时间；填写后从保存时起算，0 表示永久。当前到期：' + (user.expire_at ? fmtTime(user.expire_at) : '永久'),
           html: '<div class="form-grid c2">' +
-            inputField('max_devices', '设备授权数（0 不限）', user.max_devices, 'type="number" min="0" max="10000" required') +
-            inputField('parse_limit', '每周期解析次数（0 禁用）', user.parse_limit, 'type="number" min="0" max="1000000" required') + resetField(user.quota_reset) +
+            inputField('max_devices', '基础设备授权数（0 不限）', baseDevices, 'type="number" min="0" max="10000" required') +
+            inputField('parse_limit', '基础每周期解析次数（0 禁用）', baseParse, 'type="number" min="0" max="1000000" required') + resetField(user.quota_reset) +
             inputField('expire_days', '重新设置有效天数（空 保持 / 0 永久）', '', 'type="number" min="0" max="36500"') + '</div>' +
             inputField('remark', '备注', user.remark || '', 'maxlength="500"'),
           save: async function (data) {
@@ -1581,7 +1644,7 @@
         if (!plans.length) { toast('请先在「积分与套餐」创建并上架套餐', 'warn'); return; }
         var grantId = operationId();
         await formDialog({ title: '开通 / 续期套餐 · ' + name,
-          message: '管理员开通不扣积分。权益立即替换并重置本期用量；有效期从原到期日与当前时间的较晚者叠加。永久账号将转为套餐有效期。',
+          message: '管理员开通不扣积分。套餐设备数和解析次数分别替换注册免费基础额度，套餐基础解析用量重置；兑换码增量继续叠加并保留各周期用量。有效期从原到期日与当前时间的较晚者叠加。永久账号将转为套餐有效期。',
           html: planSelect(plans), save: async function (data) {
             data.request_id = grantId;
             await api('/admin/api/app-users/' + id + '/subscriptions', { method: 'POST', body: data });
@@ -3094,7 +3157,7 @@
       '<a class="btn btn-sm btn-ghost" href="#/members">管理服务用户</a></div>' +
       '<form class="card-body" id="setup-quota"><p class="hint">北京时间每日、每周一或每月一日 00:00 重置，余额不累计。0 表示禁止解析；缓存命中和失败均扣一次，绑定不扣额度。</p>' +
       '<div class="form-grid c3"><label class="field"><span class="label">服务用户</span><select class="select" id="setup-user" required></select></label>' +
-      '<label class="field"><span class="label">每周期解析次数</span><input class="input" id="setup-limit" type="number" min="0" step="1" required></label>' +
+      '<label class="field"><span class="label">基础每周期解析次数</span><input class="input" id="setup-limit" type="number" min="0" step="1" required></label>' +
       '<label class="field"><span class="label">重置规则</span><select class="select" id="setup-reset"><option value="daily">每天重置</option><option value="weekly">每周重置</option><option value="monthly">每月重置</option></select></label></div>' +
       '<div id="setup-quota-status" class="hint" role="status">正在加载用户…</div>' +
       '<div class="card-tools" style="margin-top:14px"><button class="btn btn-primary" id="setup-quota-save" disabled>保存配额</button>' +
@@ -3116,10 +3179,13 @@
         return;
       }
       var quota = user.quota;
-      q('#setup-limit').value = user.parse_limit;
+      q('#setup-limit').value = user.base_parse_limit == null ? user.parse_limit : user.base_parse_limit;
       q('#setup-reset').value = user.quota_reset;
-      q('#setup-quota-status').textContent = '本期已用 ' + quota.used + ' / ' + quota.limit + '，剩余 ' + quota.remaining +
-        '，下次重置 ' + fmtBeijingTime(quota.next_reset_at) + '（北京时间）';
+      var bucketText = (quota.buckets || []).filter(function (b) { return b.limit || b.used; }).map(function (b) {
+        return b.label + ' ' + b.remaining + '/' + b.limit;
+      }).join(' · ');
+      q('#setup-quota-status').textContent = '各周期合计已用 ' + quota.used + ' / ' + quota.limit + '，剩余 ' + quota.remaining +
+        (bucketText ? '；' + bucketText : '') + '（北京时间）';
     }
     async function loadUsers(append) {
       var nextPage = append ? userPage + 1 : 1;
@@ -4271,7 +4337,7 @@
     return '<label class="field"><span class="label">' + esc(item.label) +
       (item.restart ? ' ' + badge('需重启', 'amber', true) : '') + '</span>' +
       '<input class="input" id="' + id + '" type="' + (item.type === 'int' ? 'number' : item.type === 'password' ? 'password' : 'text') + '"' +
-      (item.type === 'int' ? ' min="0"' : ' autocomplete="off"') +
+      (item.type === 'int' ? ' min="' + (item.minimum == null ? 0 : item.minimum) + '"' + (item.maximum == null ? '' : ' max="' + item.maximum + '"') : ' autocomplete="off"') +
       (item.max_length ? ' maxlength="' + item.max_length + '"' : '') +
       ' data-key="' + esc(item.key) + '" data-setting-type="' + esc(item.type) + '" value="' + esc(item.value) + '">' +
       settingsMeta(item) + '</label>';
@@ -4408,7 +4474,7 @@
 
   function settingsTabLabel(name) {
     return ({'注册方式与防重复注册':'注册限制', '妖火第三方授权登录':'第三方授权', '服务用户默认值':'用户默认配额',
-      '后台账号策略':'后台账号', '账号池保活':'账号池保活', '服务开关':'网关服务'})[name] || name;
+      '用户配额上限':'配额上限', '后台账号策略':'后台账号', '账号池保活':'账号池保活', '服务开关':'网关服务'})[name] || name;
   }
 
   function settingsGroupFields(group) {

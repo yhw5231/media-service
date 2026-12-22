@@ -233,10 +233,16 @@ async def quota_reset(user_id: int, authorization: str | None = Header(default=N
     user = appusers.get(user_id)
     if not user: return JSONResponse({"code": 404, "msg": "用户不存在"}, status_code=404)
     from ..authorization import _period
+    now_ts = db.now()
     with db.cursor() as cur:
         cur.execute("BEGIN IMMEDIATE")
         fresh = cur.execute("SELECT quota_reset FROM app_users WHERE id=?", (user_id,)).fetchone()
-        cur.execute("UPDATE app_users SET parse_used=0,quota_period=? WHERE id=?", (_period(fresh["quota_reset"]), user_id))
+        cur.execute(
+            "UPDATE app_users SET parse_used=0,quota_period=?,"
+            "bonus_daily_used=0,bonus_weekly_used=0,bonus_monthly_used=0,"
+            "bonus_daily_period=?,bonus_weekly_period=?,bonus_monthly_period=? WHERE id=?",
+            (_period(fresh["quota_reset"], now_ts), _period("daily", now_ts), _period("weekly", now_ts),
+             _period("monthly", now_ts), user_id))
     return {"code": 0, "msg": "配额已重置", "quota": appusers.quota_status(user)}
 
 @router.get("/admin/api/parse-records")

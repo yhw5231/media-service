@@ -44,11 +44,12 @@ class SettingsAPI(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.text)
         data = res.json()
         names = [g["name"] for g in data["groups"]]
-        self.assertEqual(names, ["应用版本", "观看记录同步", "注册方式与防重复注册", "妖火第三方授权登录", "服务用户默认值", "后台账号策略", "账号池保活", "上游代理", "服务开关"])
+        self.assertEqual(names, ["应用版本", "观看记录同步", "注册方式与防重复注册", "妖火第三方授权登录", "服务用户默认值", "用户配额上限", "后台账号策略", "账号池保活", "上游代理", "服务开关"])
         keys = {i["key"] for g in data["groups"] for i in g["items"]}
         for key in ("app_version", "app_version_code",
                     "app_default_max_devices", "app_default_parse_limit",
                     "app_default_quota_reset", "app_default_expire_days",
+                    "app_user_max_devices_limit", "app_user_max_parse_limit",
                     "admin_min_password", "admin_allow_delete_last",
                     "keepalive_enabled", "gateway_mode", "upstream_proxy", "app_history_limit"):
             self.assertIn(key, keys)

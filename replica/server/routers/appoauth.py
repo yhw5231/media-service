@@ -143,16 +143,21 @@ async def oauth_callback(request: Request):
         # Never attach an external identity to a local account based on its username.
         if appusers.get_by_username(username):
             username += "_" + secrets.token_hex(3)
+        registration_details: dict = {}
         user, msg = appusers.register(username, secrets.token_urlsafe(32), nick=nick,
             source="yaohuo", oauth_subject=subject, ip=context["ip"], device_id=context["device_id"],
-            registration_code_hash=context["code_hash"])
+            registration_code_hash=context["code_hash"], registration_details=registration_details)
         if not user:
             raise ValueError(msg)
         if appusers.user_state(user) == "disabled":
             raise ValueError("账号已停用，请联系管理员")
         ticket = secrets.token_urlsafe(32)
+        stored_context = {**context, "code_hash": ""}
+        warnings = registration_details.get("warnings") or []
+        if warnings:
+            stored_context["registration_notice"] = "授权注册成功；" + "；".join(warnings)
         db.execute("UPDATE app_oauth_flows SET status='ready',ticket_hash=?,user_id=?,expires_at=?,context_json=? WHERE state_hash=?",
-                   (_hash(ticket), user["id"], db.now() + 120, json.dumps({**context, "code_hash": ""}), _hash(state)))
+                   (_hash(ticket), user["id"], db.now() + 120, json.dumps(stored_context), _hash(state)))
         return _redirect({"oauth_ticket": ticket})
     except httpx.HTTPError:
         message = "妖火授权服务暂不可用，请稍后重试"
@@ -190,7 +195,8 @@ async def oauth_exchange(request: Request):
         platform=context["platform"], ip=_ip(request), ua=_ua(request))
     if not result:
         return _err(msg, 40102, 401)
-    return JSONResponse({"code": 0, "msg": "授权登录成功",
+    notice = context.get("registration_notice") or "授权登录成功"
+    return JSONResponse({"code": 0, "msg": notice,
         "token": result["session"]["token"], "expire_at": result["session"]["expire_at"],
         "user": _user_payload(result["user"], session=result["session"]),
         **_device_payload(result["device"], result["device_state"])}, headers=HEADERS)

@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import json
+import hashlib
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -356,6 +357,250 @@ class AdminNavigation(unittest.TestCase):
         self.page.screenshot(path=str(screenshots / 'membership-admin.png'), full_page=True)
         self.assertEqual(self.errors, [])
 
+    def test_membership_quota_redemption_and_batch_import_restore(self):
+        created = self.api.post('/admin/api/app-users', headers=self.headers, json={
+            'username': 'quota_ui_user', 'password': 'password123', 'max_devices': 1,
+            'parse_limit': 1, 'quota_reset': 'daily', 'expire_days': 0}).json()
+        self.assertIn('user', created, created)
+        uid = created['user']['id']
+        plan = self.api.post('/admin/api/subscription-plans', headers=self.headers, json={
+            'name': '恢复快照测试套餐', 'price_points': 10, 'duration_days': 15, 'max_devices': 4,
+            'parse_limit': 444, 'quota_reset': 'monthly'}).json()['plan']
+        screenshots = Path(__file__).resolve().parents[1] / 'temp' / '_shots'
+        screenshots.mkdir(parents=True, exist_ok=True)
+        self.page.goto(self.base + '/#/membership')
+        self.assert_shell('membership', '积分与套餐')
+        expect(self.page.locator('#code-import')).to_be_visible()
+
+        # Generate a new additive device / parse quota code through the admin dialog.
+        self.page.locator('#code-create').click()
+        dialog = self.page.get_by_role('dialog')
+        dialog.locator('[name=kind]').select_option('quota')
+        expect(dialog.locator('[name=add_devices]')).to_be_visible()
+        expect(dialog.locator('[name=add_parse_limit]')).to_be_visible()
+        expect(dialog.locator('[name=parse_period]')).to_be_visible()
+        expect(dialog.locator('[name=points]')).to_be_hidden()
+        expect(dialog.locator('[name=plan_id]')).to_be_hidden()
+        dialog.locator('[name=add_devices]').fill('1')
+        dialog.locator('[name=add_parse_limit]').fill('5')
+        dialog.locator('[name=parse_period]').select_option('weekly')
+        dialog.locator('[name=count]').fill('2')
+        dialog.locator('[name=max_uses]').fill('1')
+        dialog.locator('[name=expire_days]').fill('0')
+        with self.page.expect_request(lambda r: r.url.endswith('/admin/api/redemption-codes') and r.method == 'POST') as submitted:
+            dialog.locator('button[type=submit]').click()
+        body = submitted.value.post_data_json
+        self.assertEqual((body['kind'], body['add_devices'], body['add_parse_limit'], body['parse_period'], body['count']),
+                         ('quota', '1', '5', 'weekly', '2'))
+        self.assertNotIn('points', body)
+        self.assertNotIn('plan_id', body)
+        expect(dialog).to_have_count(0)
+        expect(self.page.locator('#code-output')).to_be_visible()
+        codes = self.page.locator('#code-values').input_value().splitlines()
+        self.assertEqual(len(codes), 2)
+        expect(self.page.locator('#membership-codes tbody tr').first).to_contain_text('设备 / 解析增量 · 设备 +1 台 · 解析 +5 次/周')
+
+        # Simulate loss of the newly issued code rows, then restore them through batch import.
+        hashes = [hashlib.sha256(code.replace('-', '').encode()).hexdigest() for code in codes]
+        with closing(sqlite3.connect(self.database)) as conn, conn:
+            conn.executemany('DELETE FROM redemption_codes WHERE code_hash=?', [(value,) for value in hashes])
+        self.page.locator('#membership-refresh').click()
+        expect(self.page.locator('#membership-codes')).not_to_contain_text('设备 / 解析增量')
+
+        self.page.locator('#code-import').click()
+        dialog = self.page.get_by_role('dialog')
+        expect(dialog.locator('h3')).to_have_text('批量导入兑换码')
+        expect(dialog.locator('[name=kind]')).to_have_value('points')
+        expect(dialog.locator('[name=points]')).to_be_visible()
+        expect(dialog.locator('[name=add_devices]')).to_be_hidden()
+        dialog.locator('[name=kind]').select_option('plan')
+        expect(dialog.locator('[name=plan_id]')).to_be_visible()
+        expect(dialog.locator('[name=plan_id]')).to_be_enabled()
+        expect(dialog.locator('[name=points]')).to_be_hidden()
+        dialog.locator('[name=kind]').select_option('registration')
+        expect(dialog.locator('[name=plan_id]')).to_be_hidden()
+        expect(dialog.locator('[name=add_devices]')).to_be_hidden()
+        expect(dialog.locator('[name=points]')).to_be_hidden()
+        dialog.locator('[name=kind]').select_option('quota')
+        expect(dialog.locator('[name=add_devices]')).to_be_enabled()
+        expect(dialog.locator('[name=add_parse_limit]')).to_be_enabled()
+        dialog.locator('[name=add_devices]').fill('1')
+        dialog.locator('[name=add_parse_limit]').fill('5')
+        dialog.locator('[name=parse_period]').select_option('weekly')
+        dialog.locator('[name=max_uses]').fill('1')
+        dialog.locator('[name=expire_days]').fill('0')
+        payload = '\n'.join([codes[0], codes[1].lower().replace('-', ''), codes[0].replace('-', ' ').lower()])
+        dialog.locator('[name=codes]').fill(payload)
+        self.page.screenshot(path=str(screenshots / 'membership-code-import-dialog.png'), full_page=True)
+        with self.page.expect_request(lambda r: '/admin/api/redemption-codes/import' in r.url and r.method == 'POST') as submitted:
+            dialog.locator('button[type=submit]').click()
+        body = submitted.value.post_data_json
+        self.assertEqual((body['kind'], body['add_devices'], body['add_parse_limit'], body['parse_period'], body['codes']),
+                         ('quota', '1', '5', 'weekly', payload))
+        self.assertNotIn('count', body)
+        expect(dialog).to_have_count(0)
+        notice = self.page.locator('#code-import-result')
+        expect(notice).to_be_visible()
+        expect(notice).to_contain_text('新增 2 个')
+        expect(notice).to_contain_text('本次重复跳过 1 个')
+        expect(notice).to_contain_text('恢复批次')
+        expect(self.page.locator('#membership-codes tbody tr').first).to_contain_text('设备 / 解析增量 · 设备 +1 台 · 解析 +5 次/周')
+        with closing(sqlite3.connect(self.database)) as conn:
+            restored = conn.execute('SELECT kind,add_devices,add_parse_limit,parse_period,max_uses,used_count FROM redemption_codes WHERE code_hash IN (?,?)',
+                                    hashes).fetchall()
+        self.assertEqual(len(restored), 2)
+        self.assertTrue(all(tuple(row) == ('quota', 1, 5, 'weekly', 1, 0) for row in restored))
+
+        # The same dialog restores points, plan and registration codes with their type-specific payloads.
+        restored_inputs = [
+            ('points', '0123456789ABCDEF01234567', {'points': '137'}, '137 积分'),
+            ('plan', 'FEDCBA9876543210FEDCBA98', {'plan_id': str(plan['id'])}, '恢复快照测试套餐 · 15 天'),
+            ('registration', '89ABCDEF0123456789ABCDEF', {'max_uses': '3'}, '注册码'),
+        ]
+        for kind, raw, extra, shown in restored_inputs:
+            self.page.locator('#code-import').click()
+            dialog = self.page.get_by_role('dialog')
+            dialog.locator('[name=kind]').select_option(kind)
+            for name, value in {**extra, 'codes': raw.lower()}.items():
+                if name == 'plan_id':
+                    dialog.locator('[name=plan_id]').select_option(value)
+                else:
+                    dialog.locator('[name=' + name + ']').fill(value)
+            with self.page.expect_request(lambda r: '/admin/api/redemption-codes/import' in r.url and r.method == 'POST') as submitted:
+                dialog.locator('button[type=submit]').click()
+            self.assertEqual(submitted.value.post_data_json['kind'], kind)
+            expect(dialog).to_have_count(0)
+            expect(notice).to_contain_text('新增 1 个')
+            expect(self.page.locator('#membership-codes tbody tr').first).to_contain_text(shown)
+        expect(self.page.locator('#membership-codes tbody tr').first).to_contain_text('0 / 3')
+        self.page.screenshot(path=str(screenshots / 'membership-redemption-codes-admin.png'), full_page=True)
+
+        # A user redeems the restored quota code and immediately sees both quotas increase.
+        self.page.goto(self.base + '/bind')
+        self.page.locator('[data-bind=username]').fill('quota_ui_user')
+        self.page.locator('[data-bind=password]').fill('password123')
+        self.page.locator('[data-bind=login-submit]').click()
+        summary = self.page.locator('[data-bind=summary]')
+        expect(summary).to_contain_text('设备授权：0 / 1 台')
+        expect(summary).to_contain_text('解析总额度：1 次')
+        expect(summary).to_contain_text('日解析：1 次（基础 1 + 兑换增量 0')
+        self.page.locator('[data-bind=redeem-code]').fill(codes[0].lower())
+        self.page.locator('[data-bind=redeem-submit]').click()
+        expect(self.page.locator('[data-bind=notice]')).to_contain_text('兑换成功，账号设备数和解析次数已增加')
+        expect(summary).to_contain_text('设备授权：0 / 2 台')
+        expect(summary).to_contain_text('解析总额度：6 次')
+        expect(summary).to_contain_text('日解析：1 次（基础 1 + 兑换增量 0')
+        expect(summary).to_contain_text('周解析：5 次（基础 0 + 兑换增量 5')
+        expect(self.page.locator('[data-bind=quota]')).to_contain_text('设备授权 0 / 2 台')
+        token = self.page.evaluate("sessionStorage.getItem('tvk_user_token')")
+        me = self.api.get('/api/v1/app/me', headers={'Authorization': 'Bearer ' + token}).json()['user']
+        self.assertEqual((me['id'], me['max_devices'], me['parse_limit'], me['parse_used']), (uid, 2, 6, 0))
+        self.assertEqual((me['parse_quota']['remaining'], me['quota']['max_devices']), (6, 2))
+        buckets = {bucket['period']: bucket for bucket in me['parse_quota']['buckets']}
+        self.assertEqual((buckets['daily']['limit'], buckets['weekly']['limit'], buckets['weekly']['bonus_limit']),
+                         (1, 5, 5))
+        with closing(sqlite3.connect(self.database)) as conn:
+            uses = conn.execute('SELECT used_count FROM redemption_codes WHERE code_hash=?', (hashes[0],)).fetchone()[0]
+        self.assertEqual(uses, 1)
+        self.page.set_viewport_size({'width': 390, 'height': 800})
+        self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 390)
+        self.page.screenshot(path=str(screenshots / 'quota-redemption-user-mobile.png'), full_page=True)
+        self.assertEqual(self.errors, [])
+
+    def test_quota_redemption_caps_settings_and_user_prompts(self):
+        cap_keys = ['app_user_max_devices_limit', 'app_user_max_parse_limit']
+        self.addCleanup(lambda: self.api.post('/admin/api/system-settings/reset', headers=self.headers,
+                                              json={'keys': cap_keys}))
+        created = self.api.post('/admin/api/app-users', headers=self.headers, json={
+            'username': 'quota_cap_ui_user', 'password': 'password123', 'max_devices': 2,
+            'parse_limit': 10, 'quota_reset': 'daily', 'expire_days': 0}).json()
+        self.assertIn('user', created, created)
+        screenshots = Path(__file__).resolve().parents[1] / 'temp' / '_shots'
+        screenshots.mkdir(parents=True, exist_ok=True)
+
+        # The new caps live in the admin system settings page with validation bounds.
+        self.page.goto(self.base + '/#/settings')
+        tabs = self.page.get_by_role('tablist', name='系统设置分类')
+        cap_tab = tabs.get_by_role('tab', name='配额上限', exact=True)
+        expect(cap_tab).to_be_visible()
+        cap_tab.click()
+        expect(cap_tab).to_have_attribute('aria-selected', 'true')
+        devices = self.page.locator('#set-app_user_max_devices_limit')
+        parses = self.page.locator('#set-app_user_max_parse_limit')
+        expect(devices).to_be_visible()
+        expect(parses).to_be_visible()
+        expect(devices).to_have_value('10000')
+        expect(parses).to_have_value('1000000')
+        expect(devices).to_have_attribute('type', 'number')
+        expect(devices).to_have_attribute('min', '1')
+        expect(devices).to_have_attribute('max', '10000')
+        expect(parses).to_have_attribute('min', '1')
+        expect(parses).to_have_attribute('max', '1000000')
+        devices.fill('3')
+        parses.fill('15')
+        with self.page.expect_response(lambda r: r.url.endswith('/admin/api/system-settings') and r.request.method == 'PATCH') as saved:
+            self.page.locator('#set-save').click()
+        self.assertEqual(saved.value.status, 200, saved.value.text())
+        expect(self.page.locator('#set-save')).to_be_enabled()
+        expect(devices).to_have_value('3')
+        expect(parses).to_have_value('15')
+        self.page.screenshot(path=str(screenshots / 'quota-caps-settings-admin.png'), full_page=True)
+        snapshot = self.api.get('/admin/api/system-settings', headers=self.headers).json()
+        values = {item['key']: item for group in snapshot['groups'] for item in group['items']}
+        self.assertEqual((values['app_user_max_devices_limit']['value'], values['app_user_max_devices_limit']['source']), (3, 'override'))
+        self.assertEqual((values['app_user_max_parse_limit']['value'], values['app_user_max_parse_limit']['source']), (15, 'override'))
+
+        first = self.api.post('/admin/api/redemption-codes', headers=self.headers, json={
+            'kind': 'quota', 'add_devices': 2, 'add_parse_limit': 10, 'count': 1, 'max_uses': 1, 'expire_days': 0}).json()
+        self.assertEqual(first['code'], 0, first)
+        over_code = first['batch']['codes'][0]
+        blocked = self.api.post('/admin/api/redemption-codes', headers=self.headers, json={
+            'kind': 'quota', 'add_devices': 1, 'add_parse_limit': 0, 'count': 1, 'max_uses': 1, 'expire_days': 0}).json()
+        self.assertEqual(blocked['code'], 0, blocked)
+        blocked_code = blocked['batch']['codes'][0]
+
+        # Redemption below the caps but exceeding them is clamped and the user sees exactly why.
+        self.page.goto(self.base + '/bind')
+        self.page.locator('[data-bind=username]').fill('quota_cap_ui_user')
+        self.page.locator('[data-bind=password]').fill('password123')
+        self.page.locator('[data-bind=login-submit]').click()
+        summary = self.page.locator('[data-bind=summary]')
+        expect(summary).to_contain_text('设备授权：0 / 2 台')
+        expect(summary).to_contain_text('解析总额度：10 次')
+        expect(summary).to_contain_text('日解析：10 次（基础 10 + 兑换增量 0')
+        self.page.locator('[data-bind=redeem-code]').fill(over_code)
+        self.page.locator('[data-bind=redeem-submit]').click()
+        notice = self.page.locator('[data-bind=notice]')
+        expect(notice).to_contain_text('兑换成功')
+        expect(notice).to_contain_text('设备数最高只能提升到上限 3 台，本次实际增加 1 台')
+        expect(notice).to_contain_text('解析次数最高只能提升到上限 15 次，本次实际增加 5 次')
+        expect(summary).to_contain_text('设备授权：0 / 3 台')
+        expect(summary).to_contain_text('解析总额度：15 次')
+        expect(summary).to_contain_text('日解析：15 次（基础 10 + 兑换增量 5')
+        expect(self.page.locator('[data-bind=quota]')).to_contain_text('设备授权 0 / 3 台')
+        token = self.page.evaluate("sessionStorage.getItem('tvk_user_token')")
+        me = self.api.get('/api/v1/app/me', headers={'Authorization': 'Bearer ' + token}).json()['user']
+        self.assertEqual((me['max_devices'], me['parse_limit'], me['parse_used']), (3, 15, 0))
+        self.page.set_viewport_size({'width': 390, 'height': 800})
+        self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 390)
+        self.page.screenshot(path=str(screenshots / 'quota-caps-clamped-warning-user.png'), full_page=True)
+
+        # Once the device cap is reached, another device code is rejected without being consumed.
+        self.page.locator('[data-bind=redeem-code]').fill(blocked_code)
+        self.page.locator('[data-bind=redeem-submit]').click()
+        expect(notice).to_contain_text('账号设备数已达上限（3 台），不支持继续兑换此兑换码')
+        expect(summary).to_contain_text('设备授权：0 / 3 台')
+        expect(summary).to_contain_text('解析总额度：15 次')
+        me = self.api.get('/api/v1/app/me', headers={'Authorization': 'Bearer ' + token}).json()['user']
+        self.assertEqual((me['max_devices'], me['parse_limit']), (3, 15))
+        hashes = [hashlib.sha256(code.replace('-', '').encode()).hexdigest() for code in (over_code, blocked_code)]
+        with closing(sqlite3.connect(self.database)) as conn:
+            counts = [conn.execute('SELECT used_count FROM redemption_codes WHERE code_hash=?', (digest,)).fetchone()[0]
+                      for digest in hashes]
+        self.assertEqual(counts, [1, 0])
+        self.page.screenshot(path=str(screenshots / 'quota-caps-reached-user.png'), full_page=True)
+        self.assertEqual(self.errors, [])
+
 
     def test_client_update_configuration_and_detection(self):
         self.addCleanup(lambda: self.api.delete('/admin/api/client-updates/android', headers=self.headers))
@@ -450,8 +695,10 @@ class AdminNavigation(unittest.TestCase):
         self.addCleanup(lambda: self.api.post('/admin/api/system-settings/reset', headers=self.headers, json={'keys':keys}))
         self.page.goto(self.base + '/#/settings')
         tabs = self.page.get_by_role('tablist', name='系统设置分类')
-        expect(tabs.get_by_role('tab')).to_have_count(7)
+        expect(tabs.get_by_role('tab')).to_have_count(10)
         expect(self.page.get_by_role('tabpanel')).to_have_count(1)
+        expect(tabs.get_by_role('tab', name='应用版本', exact=True)).to_have_attribute('aria-selected', 'true')
+        tabs.get_by_role('tab', name='注册限制', exact=True).click()
         expect(tabs.get_by_role('tab', name='注册限制', exact=True)).to_have_attribute('aria-selected', 'true')
         self.page.locator('#set-app_register_ip_limit').fill('3')
         tabs.get_by_role('tab', name='用户默认配额', exact=True).click()
@@ -515,7 +762,7 @@ class AdminNavigation(unittest.TestCase):
         selected.press('End')
         expect(tabs.get_by_role('tab', name='网关服务', exact=True)).to_have_attribute('aria-selected', 'true')
         tabs.locator('[aria-selected=true]').press('Home')
-        expect(tabs.get_by_role('tab', name='注册限制', exact=True)).to_have_attribute('aria-selected', 'true')
+        expect(tabs.get_by_role('tab', name='应用版本', exact=True)).to_have_attribute('aria-selected', 'true')
         expect(self.page.get_by_role('tabpanel')).to_have_count(1)
         self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 390)
         screenshot('settings-tabs-mobile.png')
@@ -545,7 +792,7 @@ class AdminNavigation(unittest.TestCase):
         expect(result).to_contain_text('代理测试成功')
         expect(result).to_contain_text('42 ms')
         expect(button).to_be_enabled()
-        self.assertEqual(submitted, [{'upstream_proxy':draft}])
+        self.assertEqual(submitted, [{'upstream_proxy_type':'ordinary', 'upstream_proxy':draft}])
         with closing(sqlite3.connect(self.database)) as conn:
             self.assertEqual(conn.execute("SELECT value FROM service_settings WHERE key='upstream_proxy'").fetchone()[0], saved)
         self.page.unroute('**/admin/api/system-settings/test-proxy', success)
