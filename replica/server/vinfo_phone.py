@@ -1,14 +1,8 @@
 """手机端 `getvinfo` 复刻：完整参数集 + 正确请求形态（POST + form body）。
 
-⚠️ 现状（见 `docs/18_手机端getvinfo参数与em85.md`）：
-    本模块按官方 9.04.90 包还原出**请求形态**（POST / form-urlencoded body / 头部）
-    与**完整参数集**，并用 `ckey_native.make_ckey_phone()` 生成 cKey。
-    实测服务端仍返回 `s=f, em=85`（exem=-4，即"cKey 可解密但校验不过"），
-    未达到 `s=o`。原因未确认，见文档 §6/§8。
-
-所以请不要把本模块当成"能用"的上游：web 侧匿名可用的 `/getinfo` 见 `vinfo_live.py`。
-本模块的价值是：参数表可复核、请求形态正确、并且提供了一个**判定 cKey 是否被服务端
-接受的判定器**（`ckey_oracle()`），后续调 cKey 时不必盲猜。
+现状：默认用纯 Python 生成 encryptVer=4.2 的 `--01…` cKey，配合完整官方 VOD
+feature 参数，手机 `getvinfo` 对真实 SVIP 账号已实测返回 3840×2160 的 `uhd/suhd`
+直链（docs/64）。原生 Unicorn 4.2 路径在修正 libc 字节长度后也可用。
 
 关键还原结论（全部有 smali 出处，见文档 §1/§2）
 ------------------------------------------------
@@ -21,9 +15,8 @@
 * `em=85` 是"vinfo 无效"的**总码**，真正原因在 `exem`；客户端自己把
   `(em==85 && exem==-3)` 的日志写成 `"ckey error, update clock"`
   （`vinfo/d/h$a.smali:79-113` / `:438-455`）。
-* `spwm` / `spip` / `spsrt` / `spadseg` **不是请求参数**，它们是**响应**里的
-  CDN 防盗链/水印/字幕能力字段（`vinfo/d/e.smali:3465` 把 `spip` 读进
-  `TVKVodVideoInfo$ReferUrl`），所以"补一个 spwm 签名"这个方向是错的。
+* `spwm` / `spsrt` / `spadseg` 等既可能出现在响应里，也确实由官方 VOD feature
+  写进请求；早期把请求参数与响应字段混为一谈的注释已按完整反编译更正（docs/64）。
 """
 from __future__ import annotations
 
@@ -65,49 +58,55 @@ DEFAULT_GUID = "0123456789abcdef0123456789abcdef"
 # ---------------------------------------------------------------------------
 # 官方 VOD `getvinfo` 的客户端能力上报
 # ---------------------------------------------------------------------------
-# 来源：官方手机包 tvkplayer 9.04.x 的 VOD feature（androguard 反编译核对）：
-#   * TVKVodDefaultFeature.buildVodCGIParams：
-#       sphls |= 2；defnpayver |= 1；playctrl |= (2 | 16)
-#   * TVKVodHdr10Feature / TVKVodHdrEnhanceFeature / TVKVodHdrVividFeature：
-#       spvideo 分别上报 HDR10(4) / HDR 增强(128) / HDR Vivid(1024)
-#   * TVKVodHdr10Feature.buildHdrFps：60fps → spsfrhdr=200
-#   * TVKVodHighFpsFeature：spvfps=120
-#   * TVKVodUhdHighFpsHdrVividFeature：spuhdsfrhdr=200
-#   * TVKVodHevcFeature：hevclv（HEVC 解码等级，33=UHD）
+# 官方手机包 tvkplayer 9.04.x 的完整 VOD feature 集合（逐项反编译，docs/64）：
+#   Default: sphls|2, spaudio|1, defnpayver|1, playctrl|2|16；HDR10: spvideo|4,
+#   spsfrhdr；HDR Vivid: spvideo|1024；DV: defnpayver|4, playctrl|128, spvideo|64；
+#   VVC: spvideo|4096, spvvcfps；HEVC: hevclv, sphevcfps；HighFps: spvfps；
+#   MultiAudio: sphls|8, spau；Subtitle: sphls|4, spsrt 等；其余见下方常量。
 #
-# 这些不是「伪造 SVIP」的开关：账号权益始终由 Cookie 对应的登录态决定，上游对普通号
-# 仍会裁剪/锁定 4K。但它们是官方客户端**每次**请求都会带的付费格式能力声明。缺少
-# `defnpayver=1` 时，上游按旧客户端处理：请求 uhd/suhd 甚至不会在 fl.fi 里列出 fhd/uhd
-# 等付费档位（实测复现见 docs/61）。`playctrl` 的 bit1|bit4 则是官方 buildUhdCGIParams
-# 固定上报的 UHD 播放控制能力。
-#
-# `hevclv=33` 对齐官方 PLAYER_LEVEL_UHD 的能力声明。参考实现 txsp-media-relay 的实测是：
-# 官方 App 原本报 <=26 的 MuMu，在已能取到 SVIP 4K 的账号上把该字段提升到 33 后恢复了
-# uhd/suhd 选项。它只是解码能力声明，不授予账号权益；本仓库的合成请求与官方原生请求
-# 仍有差异，且真实账号复验只拿到 fhd 权限，详见 docs/63。
-# 同类的 sphevcfps 是官方按设备解码能力算出的位图（不是固定帧率 120）；这里不伪造。
+# 下面的值模拟一台已初始化 native transport 的 2024–26 安卓旗舰，且**所有档位共用同一
+# profile**。官方这些字段由运行环境决定、并非按 defn 或 SVIP 开关；账号权益始终只由
+# Cookie/登录态决定。HDR enhance 默认关闭，所以不含猜测的 128；sphevcfps 是按
+# capability/a.java 算出的 HEVC 能力位图，不是固定 120；spvvpay 默认 0。
 VOD_CAPABILITIES: dict[str, str] = {
-    "sphls": "2",
-    "defnpayver": "1",
-    "playctrl": str(2 | 16),
+    # DefaultFeature + DolbyVision + MultiAudio + Subtitle + HighFps + HEVC + VVC
+    "sphls": "14",
+    "spaudio": "15",
+    "defnpayver": "5",
+    "playctrl": "146",
     "hevclv": "33",
-}
-#: 仅请求两档 4K 时附加的官方 HDR/高帧率能力位：
-#: HDR10(4) + HDR 增强(128) + HDR Vivid(1024) = 1156；帧率档采用官方 60/120 档。
-VOD_4K_CAPABILITIES: dict[str, str] = {
-    "spvideo": str(4 | 128 | 1024),
-    "spsfrhdr": "200",
+    "sphevcfps": "52776562327551",
+    # VVC fMP4 4096 + HDR10 4 + HDR Vivid 1024 + Dolby Vision 64
+    "spvideo": "5188",
     "spvfps": "120",
+    "spsfrhdr": "100",
     "spuhdsfrhdr": "200",
+    "spvvcfps": "96303",
+    "reportparams": "abtestid=&devicespvvcfps=96303&orispvvcfps=96303&spvvcfpsreasonnew=0",
+    "dolbydecode": "42",
+    "drm": "1192",
+    "multidrm": "160",
+    # 以下为官方 VOD feature 在普通在线视频首请求中的默认/环境值
+    "spvvpay": "0",
+    "spwm": "2",
+    "spadseg": "3",
+    "spsrt": "3",
+    "spcaptiontrack": "1",
+    "spcaptiontype": "1",
+    "spau": "284",
+    "spmasterm3u8": "19",
+    "spm3u8tag": "19027",
+    "sprichtype": "all",
+    "sprichver": "2.1.0",
+    "sppreviewtype": "1",
+    "atime": "0",
+    "mediascene": "ctime=0&pluginadctrl=1&fwtype=1&fwexpid=",
 }
 
 
 def vod_capability_params(defn: str = "") -> dict[str, str]:
-    """官方 VOD `getvinfo` 应随请求发送的能力参数（4K 档附带 HDR/高帧率位）。"""
-    out = dict(VOD_CAPABILITIES)
-    if str(defn or "").strip().lower() in ("uhd", "suhd"):
-        out.update(VOD_4K_CAPABILITIES)
-    return out
+    """官方 VOD feature 组装的同一套能力参数；与请求档位无关。"""
+    return dict(VOD_CAPABILITIES)
 
 
 def _vod_capabilities_enabled() -> bool:
@@ -217,10 +216,10 @@ def build_params(
     app_ver: str | None = None,
     guid: str = DEFAULT_GUID,
     device: int = 33,
-    encrypt_ver: str = "2.0",
+    encrypt_ver: str = "4.2",
     ckey: str | None = None,
     charge: str = "0",
-    defnswitch: str = "1",
+    defnswitch: str = "0",
     retry: str = "0",
     extra: dict[str, str] | None = None,
     vod_capabilities: bool = True,
@@ -246,7 +245,7 @@ def build_params(
         "guid": guid,
         "charge": str(charge),
         "defnswitch": str(defnswitch),
-        # ---- 客户端必带（j.smali:2113-2123 / 2258 / 2405-2533）----
+        # ---- 客户端必带（j.java:229-270，官方 9.04.x）----
         "retry": str(retry),
         "ipstack": "0",
         "newnettype": "1",
@@ -254,19 +253,19 @@ def build_params(
         "viptype": "0",
         "screeninfo": "1080*1920",
         "abuserid": "",
+        "dsextinfo": "",
         # ---- 设备指纹（真机取不到就用占位；实测不改变 em）----
         "qimei": "",
         "devicemodel": "",
         "osver": "",
         "manufacturer": "",
         # ---- vinfo/common/c + j.e()/a()（实测不改变 em）----
-        "dtype": "1",
+        "dtype": "3",
         "clip": "4",
         "spgzip": "1",
-        "abtestid": "",
         "reportparams": "",
     }
-    # 官方播放器默认能力（DefnPayVer / PlayCtrl / sphls）；调用方可通过 extra 覆盖。
+    # 官方播放器完整 VOD feature profile；调用方可通过 extra 覆盖做差分实验。
     if vod_capabilities:
         p.update(vod_capability_params(defn))
     if ckey:
@@ -415,7 +414,7 @@ def _items(raw: dict) -> list[dict]:
 
 
 def _ckey_for(guid: str, vid: str, platform: str, qimei: str,
-             encrypt_ver: str = "2.0", app_ver: str | None = None) -> str:
+              encrypt_ver: str = "4.2", app_ver: str | None = None) -> str:
     """生成 vinfo 用的 cKey（**默认纯 Python**）。
 
     实测（docs/19、docs/40 §5）：
@@ -423,7 +422,9 @@ def _ckey_for(guid: str, vid: str, platform: str, qimei: str,
         已在 `server/ckey_pure.py` 里**纯 Python 重实现**，与 native 逐字节一致
         （`tools/verify_ckey_pure.py`：51 基准向量 + 现场对拍全过）；
         配 `encryptVer=2.0` → 服务端 `em=0` 真出流。
-      * `libqimei.so:genCKey`（4.x，1130 字符 `--01` 前缀）仍未打通，见 docs/19 §5。
+      * `libqimei.so:genCKey`（4.2，`--01` 前缀，约 970 字符）：默认走纯 Python
+        `ckey_qimei_pure`，与 `encryptVer=4.2` 配套；原生 Unicorn 路径在修正 libc
+        `strlen` 的二进制长度后也能产出被服务端接受的票据（docs/64）。
 
     `TVK_CKEY_IMPL=native` 可切回 Unicorn；`replica` 用同构假值。
     """
@@ -444,7 +445,7 @@ async def getvinfo_phone(
     platform: str = "10201",
     sdtfrom: str = "v1010",
     app_ver: str | None = None,
-    encrypt_ver: str = "2.0",
+    encrypt_ver: str = "4.2",
     guid: str | None = None,
     ckey: str | None = None,
     extra: dict[str, str] | None = None,
@@ -490,7 +491,6 @@ async def getvinfo_phone(
     acc_qimei = str((account or {}).get("qimei") or "").strip()
     if acc_qimei:
         merged.setdefault("qimei", acc_qimei)
-        merged.setdefault("abuserid", acc_qimei)
     if (account or {}).get("device_model"):
         merged.setdefault("devicemodel", str(account["device_model"]))
     # 官方客户端按本机会员状态上报 viptype（NONE=0 / VIP=1 / VVIP=3）。

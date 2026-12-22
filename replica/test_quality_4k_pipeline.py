@@ -111,44 +111,66 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(params["viptype"], "3")
 
     def test_defaults_include_official_paid_definition_capabilities(self):
-        # 官方 TVKVodDefaultFeature：每次 VOD getvinfo 必带的付费格式/UHD 控制能力。
-        for defn in ("sd", "shd", "fhd", "hdr10"):
+        # 官方完整 VOD feature profile：与请求档位无关，所有档位使用同一组能力值。
+        for defn in ("sd", "shd", "fhd", "hdr10", "uhd", "suhd"):
             with self.subTest(defn=defn):
                 params = vinfo_phone.build_params("n4103er4ig4", defn)
-                self.assertEqual(params["defnpayver"], "1")
-                self.assertEqual(params["playctrl"], "18")
-                self.assertEqual(params["sphls"], "2")
-                # 官方 TVKVodHevcFeature：解码能力不是 4K 档专属；缺 hevclv
-                # 时上游会把账号当成只支持 1080P 的设备并隐藏/降档 uhd、suhd。
+                self.assertEqual(params["defnpayver"], "5")
+                self.assertEqual(params["playctrl"], "146")
+                self.assertEqual(params["sphls"], "14")
+                self.assertEqual(params["spaudio"], "15")
+                self.assertEqual(params["dolbydecode"], "42")
+                self.assertEqual(params["spvvpay"], "0")
+                self.assertEqual(params["spvideo"], "5188")
+                self.assertEqual(params["sphevcfps"], "52776562327551")
+                self.assertEqual(params["spvvcfps"], "96303")
+                self.assertEqual(params["drm"], "1192")
+                self.assertEqual(params["multidrm"], "160")
                 self.assertEqual(params["hevclv"], "33")
-                # HDR/高帧率能力只在真实请求 4K 档时附加。
-                self.assertNotIn("spvideo", params)
-                self.assertNotIn("spsfrhdr", params)
+                self.assertEqual(params["spsfrhdr"], "100")
+                self.assertEqual(params["spvfps"], "120")
+                self.assertEqual(params["spuhdsfrhdr"], "200")
+                self.assertEqual(params["reportparams"],
+                                 "abtestid=&devicespvvcfps=96303&orispvvcfps=96303&spvvcfpsreasonnew=0")
+                self.assertNotIn("abtestid", params)
+                self.assertEqual(params["mediascene"], "ctime=0&pluginadctrl=1&fwtype=1&fwexpid=")
+                self.assertEqual(params["spau"], "284")
+                self.assertEqual(params["spmasterm3u8"], "19")
+                self.assertEqual(params["spm3u8tag"], "19027")
+                self.assertEqual(params["spwm"], "2")
+                self.assertEqual(params["spadseg"], "3")
+                self.assertEqual(params["spsrt"], "3")
+                self.assertEqual(params["sppreviewtype"], "1")
+                self.assertEqual(params["atime"], "0")
+                # HDR enhance 默认关闭，5188 不含 128；sphevcfps 不是裸帧率 120。
+                self.assertFalse(int(params["spvideo"]) & 128)
+                self.assertNotEqual(params["sphevcfps"], "120")
+                self.assertEqual(params["dtype"], "3")
+                self.assertEqual(params["defnswitch"], "0")
+                self.assertEqual(params["encryptVer"], "4.2")
+                self.assertIn("dsextinfo", params)
+                self.assertEqual(params["abuserid"], "")
         # 不再发送上一版猜测的参数。
         params = vinfo_phone.build_params("n4103er4ig4", "uhd")
         self.assertNotIn("hdr10enh", params)
         self.assertNotIn("4k_flag", params)
-        self.assertNotIn("drm", params)
 
-    def test_4k_params_report_official_hdr_and_fps_capabilities(self):
-        # TVKVodHdr10Feature(+4) / HdrEnhance(+128) / HdrVivid(+1024) → 1156。
-        for defn in ("uhd", "suhd"):
-            with self.subTest(defn=defn):
-                params = vinfo_phone.build_params("n4103er4ig4", defn)
-                self.assertEqual(params["spvideo"], "1156")
-                self.assertEqual(params["spsfrhdr"], "200")
-                self.assertEqual(params["spvfps"], "120")
-                self.assertEqual(params["spuhdsfrhdr"], "200")
-                self.assertEqual(params["defnpayver"], "1")
-                self.assertEqual(params["screeninfo"], "1080*1920")
-                self.assertEqual(params["hevclv"], "33")
+    def test_capability_profile_is_identical_across_definitions(self):
+        def without_defn(defn):
+            p = vinfo_phone.build_params("n4103er4ig4", defn)
+            p.pop("defn")
+            return p
+
+        self.assertEqual(without_defn("sd"), without_defn("fhd"))
+        self.assertEqual(without_defn("fhd"), without_defn("uhd"))
+        self.assertEqual(without_defn("uhd"), without_defn("suhd"))
 
     async def test_svip_4k_is_requested_with_official_profile_on_first_call(self):
         calls: list[dict] = []
 
         def handler(data):
             calls.append(data)
-            if data.get("defnpayver") == "1" and data.get("hevclv") == "33":
+            if data.get("defnpayver") == "5" and data.get("hevclv") == "33":
                 return raw_upstream("uhd", seven=True)
             return raw_upstream("fhd")
 
@@ -167,12 +189,14 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
         # 官方能力一次带齐，不靠多次试探。
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0].get("viptype"), "3")
-        for key in ("defnpayver", "playctrl", "sphls", "hevclv", "spvideo",
-                    "spsfrhdr", "spvfps", "spuhdsfrhdr"):
+        for key in ("defnpayver", "playctrl", "sphls", "spaudio", "dolbydecode",
+                    "spvvpay", "spvideo", "sphevcfps", "spvvcfps", "drm",
+                    "multidrm", "spsfrhdr", "spvfps", "spuhdsfrhdr",
+                    "reportparams", "mediascene", "spau", "spwm", "spsrt"):
             self.assertIn(key, calls[0])
         self.assertEqual(calls[0]["defn"], "uhd")
         self.assertNotIn("hdr10enh", calls[0])
-        self.assertEqual(out["request"]["params"]["defnpayver"], "1")
+        self.assertEqual(out["request"]["params"]["defnpayver"], "5")
         # 真实 vl.vi[] 不带 defn，但归一化后仍必须报告实际上线的 uhd。
         self.assertNotIn("defn", out["raw"]["vl"]["vi"][0])
 
@@ -188,8 +212,8 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
             )
         self.assertEqual(out["items"][0]["defn"], "fhd")
         self.assertEqual(len(client.calls), 1)
-        self.assertEqual(client.calls[0]["defnpayver"], "1")
-        self.assertEqual(client.calls[0]["spvideo"], "1156")
+        self.assertEqual(client.calls[0]["defnpayver"], "5")
+        self.assertEqual(client.calls[0]["spvideo"], "5188")
         self.assertFalse(vinfo_phone._exact_defn(out, "suhd"))
         self.assertNotIn("four_k_upgrade", out)
         self.assertNotIn("four_k_attempted", out)
@@ -205,8 +229,12 @@ class OfficialVodCapabilities(unittest.IsolatedAsyncioTestCase):
                 platform="10303", sdtfrom="v5000",
             )
         self.assertEqual(len(client.calls), 1)
-        for key in ("defnpayver", "playctrl", "sphls", "hevclv", "spvideo"):
+        for key in ("defnpayver", "playctrl", "sphls", "hevclv", "spvideo",
+                    "sphevcfps", "spvvpay", "spaudio", "dolbydecode", "drm",
+                    "multidrm", "mediascene"):
             self.assertNotIn(key, client.calls[0])
+        # reportparams 是官方基础参数，关闭 feature 开关时回到空值而不是伪造 profile。
+        self.assertEqual(client.calls[0]["reportparams"], "")
         self.assertEqual(out["items"][0]["defn"], "uhd")
 
 
@@ -222,7 +250,7 @@ class ParseFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         from server.routers import parse
 
         def handler(data):
-            if (data.get("defn") == "uhd" and data.get("defnpayver") == "1"
+            if (data.get("defn") == "uhd" and data.get("defnpayver") == "5"
                     and data.get("hevclv") == "33"):
                 return raw_upstream("uhd", seven=True)
             return raw_upstream("sd", seven=False)
@@ -247,10 +275,14 @@ class ParseFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         sent = client.calls[0]
         self.assertEqual((sent["defn"], sent["platform"], sent["sdtfrom"]), ("uhd", "10303", "v5000"))
         self.assertEqual(sent["viptype"], "3")
-        self.assertEqual(sent["defnpayver"], "1")
-        self.assertEqual(sent["playctrl"], "18")
-        self.assertEqual(sent["spvideo"], "1156")
+        self.assertEqual(sent["defnpayver"], "5")
+        self.assertEqual(sent["playctrl"], "146")
+        self.assertEqual(sent["spvideo"], "5188")
         self.assertEqual(sent["hevclv"], "33")
+        self.assertEqual(sent["sphevcfps"], "52776562327551")
+        self.assertEqual(sent["spvvpay"], "0")
+        self.assertEqual(sent["reportparams"],
+                         "abtestid=&devicespvvcfps=96303&orispvvcfps=96303&spvvcfpsreasonnew=0")
 
 
 class GatewayFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
@@ -265,7 +297,7 @@ class GatewayFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         from server import accounts, cache, pipeline
 
         def handler(data):
-            if (data.get("defn") == "uhd" and data.get("defnpayver") == "1"
+            if (data.get("defn") == "uhd" and data.get("defnpayver") == "5"
                     and data.get("hevclv") == "33"):
                 return raw_upstream("uhd", seven=True)
             return raw_upstream("sd", seven=True)
@@ -300,11 +332,12 @@ class GatewayFourKWithOfficialProfile(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(by_defn["uhd"]["url"].startswith("https://cdn.example/"))
         sent = [c for c in client.calls if c.get("defn") == "uhd"]
         self.assertEqual(len(sent), 1)
-        self.assertEqual(sent[0]["defnpayver"], "1")
-        self.assertEqual(sent[0]["playctrl"], "18")
-        self.assertEqual(sent[0]["spvideo"], "1156")
+        self.assertEqual(sent[0]["defnpayver"], "5")
+        self.assertEqual(sent[0]["playctrl"], "146")
+        self.assertEqual(sent[0]["spvideo"], "5188")
         self.assertEqual(sent[0]["viptype"], "3")
         self.assertEqual(sent[0]["hevclv"], "33")
+        self.assertEqual(sent[0]["sphevcfps"], "52776562327551")
 
 
 class GatewayDowngradeNote(unittest.IsolatedAsyncioTestCase):

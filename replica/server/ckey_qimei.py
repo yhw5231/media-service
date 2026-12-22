@@ -792,16 +792,23 @@ def _h_memchr(e, uc):
 
 @H("strlen")
 def _h_strlen(e, uc):
-    s = e.read_cstr(_x(e, 0))
-    _ret(e, len(s.encode("utf-8", "surrogateescape")))
+    # libc strlen counts bytes until NUL, not decoded Unicode code points. read_cstr()
+    # decodes with errors="replace", so binary constants (the 16-byte cKey whitening
+    # mask is not valid UTF-8) became 34 bytes after re-encoding. That made native
+    # genCKey XOR with a 34-byte legacy mask and the server rejected it (85.-12).
+    p = _x(e, 0)
+    n = 0
+    while e.read_bytes(p + n, 1) != b"\x00":
+        n += 1
+    _ret(e, n)
 
 
 @H("strnlen")
 def _h_strnlen(e, uc):
     a, n = _x(e, 0), _x(e, 1)
-    s = e.read_cstr(a, n + 1)
-    b = s.encode("utf-8", "surrogateescape")
-    _ret(e, min(len(b), n))
+    raw = e.read_bytes(a, n)
+    zero = raw.find(b"\x00")
+    _ret(e, zero if zero >= 0 else n)
 
 
 @H("strcpy")
