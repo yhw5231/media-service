@@ -1,0 +1,7 @@
+# 部署脚本行尾约定
+#
+# Windows PowerShell 5.1 在 core.autocrlf=true 时会把工作区文件转成 CRLF；
+# Shell 脚本若带 CRLF，在 Linux 上会直接报 `bad interpreter: /usr/bin/env bash^M`。
+# 这里显式固定：Shell = LF，PowerShell = CRLF（BOM 由脚本内容自身保证）。
+*.sh  text eol=lf
+*.ps1 text eol=crlf

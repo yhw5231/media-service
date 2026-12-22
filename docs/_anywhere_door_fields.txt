@@ -1,0 +1,109 @@
+### Lcom/tencent/video/login/kmm/ExtraInfo;
+    1  is_bind                      ProtoAdapter#BOOL   jsonName=isBind
+    2  has_property                 ProtoAdapter#BOOL   jsonName=hasProperty
+    3  is_allow_bind                ProtoAdapter#BOOL   jsonName=isAllowBind
+    4  im_token                     ProtoAdapter#STRING   jsonName=imToken
+    5  hw_str_info                  ProtoAdapter#STRING   jsonName=hwStrInfo
+    6  hw_encrypt_info              ProtoAdapter#STRING   jsonName=hwEncryptInfo
+
+### Lcom/tencent/video/login/kmm/ExtraLoginReqInfo;
+    1  hw_authcode                  ProtoAdapter#STRING   jsonName=hwAuthcode
+
+### Lcom/tencent/video/login/kmm/ExtraRefreshInfo;
+    1  im_token                     ProtoAdapter#STRING   jsonName=imToken
+
+### Lcom/tencent/video/login/kmm/FvipInfo;
+    1  role                         ProtoAdapter#INT32   jsonName=
+    2  parent_vuid                  ProtoAdapter#INT64   jsonName=parentVuid
+    3  granted_vuid                 ProtoAdapter#INT64   jsonName=grantedVuid
+
+### Lcom/tencent/video/login/kmm/FvipLoginRequest;
+    1  origin_vuid                  ProtoAdapter#INT64   jsonName=originVuid
+    2  origin_vusession             ProtoAdapter#STRING   jsonName=originVusession
+    3  target_vuid                  ProtoAdapter#INT64   jsonName=targetVuid
+
+### Lcom/tencent/video/login/kmm/LoginRequest;
+    1  login_type                   LoginType#ADAPTER   jsonName=loginType
+    2  third_login_request          ThirdLoginRequest#ADAPTER   jsonName=thirdLoginRequest
+    3  phone_login_request          PhoneLoginRequest#ADAPTER   jsonName=phoneLoginRequest
+    4  fvip_login_request           FvipLoginRequest#ADAPTER   jsonName=fvipLoginRequest
+    5  sign_info                    SignInfo#ADAPTER   jsonName=signInfo
+    6  extra_info                   ExtraLoginReqInfo#ADAPTER   jsonName=extraInfo
+
+### Lcom/tencent/video/login/kmm/LoginResponse;
+    1  vuid                         ProtoAdapter#INT64   jsonName=
+    2  vusession                    ProtoAdapter#STRING   jsonName=vusessionExpireTimestamp
+    3  vusession_expire_timestamp   ProtoAdapter#INT64   jsonName=vusessionExpireTimestamp
+    4  vurefresh                    ProtoAdapter#STRING   jsonName=
+    5  third_info                   ThirdInfo#ADAPTER   jsonName=thirdInfo
+    6  user_info                    UserInfo#ADAPTER   jsonName=userInfo
+    7  fvip_info                    FvipInfo#ADAPTER   jsonName=fvipInfo
+    8  extra_info                   ExtraInfo#ADAPTER   jsonName=extraInfo
+
+### Lcom/tencent/video/login/kmm/LogoutRequest;
+    1  vuid                         ProtoAdapter#INT64   jsonName=
+    2  vusession                    ProtoAdapter#STRING   jsonName=
+    3  use_quick_login              ProtoAdapter#BOOL   jsonName=useQuickLogin
+    4  logout_type                  LogoutType#ADAPTER   jsonName=logoutType
+
+### Lcom/tencent/video/login/kmm/PhoneCodeLoginInfo;
+    1  phone_number                 ProtoAdapter#STRING   jsonName=phoneNumber
+    2  verification_code            ProtoAdapter#STRING   jsonName=verificationCode
+    3  area_code                    ProtoAdapter#STRING   jsonName=areaCode
+
+### Lcom/tencent/video/login/kmm/PhoneLoginExtraInfo;
+    1  qq_app_id                    ProtoAdapter#STRING   jsonName=qqAppId
+    2  wx_app_id                    ProtoAdapter#STRING   jsonName=wxAppId
+
+### Lcom/tencent/video/login/kmm/PhoneLoginRequest;
+    1  phone_login_type             PhoneLoginType#ADAPTER   jsonName=phoneLoginType
+    2  code_login_info              PhoneCodeLoginInfo#ADAPTER   jsonName=codeLoginInfo
+    3  one_click_info               PhoneOneClickLoginInfo#ADAPTER   jsonName=oneClickInfo
+    7  extra_info                   PhoneLoginExtraInfo#ADAPTER   jsonName=extraInfo
+
+### Lcom/tencent/video/login/kmm/PhoneOneClickLoginInfo;
+    1  token                        ProtoAdapter#STRING   jsonName=
+
+### Lcom/tencent/video/login/kmm/RefreshRequest;
+    1  vuid                         ProtoAdapter#INT64   jsonName=
+    2  vusession                    ProtoAdapter#STRING   jsonName=
+    3  vurefresh                    ProtoAdapter#STRING   jsonName=
+    4  third_info                   ThirdInfo#ADAPTER   jsonName=thirdInfo
+    5  sign_info                    SignInfo#ADAPTER   jsonName=signInfo
+
+### Lcom/tencent/video/login/kmm/RefreshResponse;
+    1  vuid                         ProtoAdapter#INT64   jsonName=
+    2  vusession                    ProtoAdapter#STRING   jsonName=vusessionExpireTimestamp
+    3  vusession_expire_timestamp   ProtoAdapter#INT64   jsonName=vusessionExpireTimestamp
+    4  vurefresh                    ProtoAdapter#STRING   jsonName=
+    5  third_info                   ThirdInfo#ADAPTER   jsonName=thirdInfo
+    6  user_info                    UserInfo#ADAPTER   jsonName=userInfo
+    7  fvip_info                    FvipInfo#ADAPTER   jsonName=fvipInfo
+    8  extra_info                   ExtraRefreshInfo#ADAPTER   jsonName=extraInfo
+
+### Lcom/tencent/video/login/kmm/SignInfo;
+    1  qimei36                      ProtoAdapter#STRING   jsonName=
+    2  h38                          ProtoAdapter#STRING   jsonName=originalData
+    3  original_data                ProtoAdapter#STRING   jsonName=originalData
+    4  sign                         ProtoAdapter#STRING   jsonName=
+
+### Lcom/tencent/video/login/kmm/ThirdInfo;
+    1  third_type                   ThirdType#ADAPTER   jsonName=thirdType
+    2  app_id                       ProtoAdapter#STRING   jsonName=appId
+    3  open_id                      ProtoAdapter#STRING   jsonName=openId
+    4  access_token                 ProtoAdapter#STRING   jsonName=accessToken
+    5  refresh_token                ProtoAdapter#STRING   jsonName=refreshToken
+
+### Lcom/tencent/video/login/kmm/ThirdLoginRequest;
+    1  third_login_type             ThirdLoginType#ADAPTER   jsonName=thirdLoginType
+    2  oauth_request                ThirdOauthLoginInfo#ADAPTER   jsonName=oauthRequest
+
+### Lcom/tencent/video/login/kmm/ThirdOauthLoginInfo;
+    1  third_type                   ThirdType#ADAPTER   jsonName=thirdType
+    2  app_id                       ProtoAdapter#STRING   jsonName=appId
+    3  code                         ProtoAdapter#STRING   jsonName=isPhoneBindForbidden
+    4  is_phone_bind_forbidden      ProtoAdapter#BOOL   jsonName=isPhoneBindForbidden
+
+### Lcom/tencent/video/login/kmm/UserInfo;
+    1  user_nick                    ProtoAdapter#STRING   jsonName=userNick
+    2  user_head                    ProtoAdapter#STRING   jsonName=userHead

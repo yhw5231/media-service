@@ -1,0 +1,18 @@
+# Build on glibc 2.31 so the executable also runs on Ubuntu 20.04 / Debian 11.
+ARG PYTHON_IMAGE=python:3.12-slim-bullseye
+FROM ${PYTHON_IMAGE} AS build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends binutils \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt pyinstaller
+COPY agent.py gui.py secure.py packages.py ./
+RUN mkdir -p /artifact-output /build-output \
+  && pyinstaller --clean --noconfirm --onefile --name tvk-relay \
+       --distpath /build-output/dist --workpath /build-output/work --specpath /build-output/spec agent.py \
+  && python packages.py --platform linux-x64 --binary /build-output/dist/tvk-relay \
+       --output-dir /artifact-output
+
+FROM scratch AS artifact
+COPY --from=build /artifact-output/tvk-relay-linux-x64.zip /

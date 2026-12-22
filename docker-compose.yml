@@ -1,0 +1,6 @@
+# 根目录入口（Docker Compose 2.20.0+）。
+# include 保留 replica/ 下的构建上下文、.env 和 data/ 路径。
+name: tencent-video
+
+include:
+  - path: ./replica/docker-compose.yml

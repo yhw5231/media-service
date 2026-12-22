@@ -1,0 +1,17 @@
+{
+  "backends": [
+    {
+      "name": "主后台",
+      "server": "primary.example.com",
+      "pairing_key": "replace-with-the-primary-backend-pairing-key"
+    },
+    {
+      "name": "备用后台",
+      "server": "secondary.example.com",
+      "pairing_key": "replace-with-the-secondary-backend-pairing-key"
+    }
+  ],
+  "concurrency": 16,
+  "auto_connect": true,
+  "autostart": true
+}

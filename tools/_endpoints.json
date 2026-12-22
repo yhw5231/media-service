@@ -1,0 +1,3476 @@
+{
+ "trpc": {
+  "trpc.multi_vector_layout.mvl_controller.MVLSecondPageService/getMVLPage": [
+   11,
+   [
+    "classes10",
+    "classes16",
+    "classes18",
+    "classes2",
+    "classes29",
+    "classes30",
+    "classes33",
+    "classes4",
+    "classes5",
+    "classes9"
+   ]
+  ],
+  "trpc.channel.feed_back.FeedBackService/DoFeedbackReasonDataAction": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.creator_center.backend.video_managerment_app/DelVid": [
+   2,
+   [
+    "classes2",
+    "classes9"
+   ]
+  ],
+  "trpc.creator_plus_access.audit.Audit/IsPropagable": [
+   2,
+   [
+    "classes15",
+    "classes2"
+   ]
+  ],
+  "trpc.feeds.trpc_short_video_card.BatchShortVideo/batchShortVideoInfo": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.feeds.trpc_short_video_card.BatchShortVideo/batchVideoStatus": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.live_main_logic.live_long_video_accompany.LiveLongVideoAccompany/RecommendForImmersivePage": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.multi_vector_layout.mvl_controller.MVLPageService/getMVLCard": [
+   4,
+   [
+    "classes15",
+    "classes16",
+    "classes2",
+    "classes29"
+   ]
+  ],
+  "trpc.multi_vector_layout.mvl_controller.MVLPageService/getMVLPage": [
+   10,
+   [
+    "classes10",
+    "classes15",
+    "classes18",
+    "classes19",
+    "classes2",
+    "classes32",
+    "classes4",
+    "classes9"
+   ]
+  ],
+  "trpc.universal_backend_service.recall_live_data.RecallLiveDataService/getCardRealTimeData": [
+   2,
+   [
+    "classes15",
+    "classes2"
+   ]
+  ],
+  "trpc.universal_backend_service.video_submit_review.VideoSubmitReviewService/VideoSubmitReview": [
+   2,
+   [
+    "classes14",
+    "classes2"
+   ]
+  ],
+  "trpc.video_app_short_video.block_user.BlockUser/BlockUser": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.video_app_short_video.block_user.BlockUser/CheckBlockUser": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.video_app_short_video.block_user.BlockUser/GetUserBlockList": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.video_app_short_video.fusion_follow.FusionFollowService/QueryFusionFollowStatus": [
+   2,
+   [
+    "classes2",
+    "classes7"
+   ]
+  ],
+  "trpc.video_app_short_video.trpc_user_subscribe_service.UserSubscribe/executeSubscribe": [
+   2,
+   [
+    "classes2",
+    "classes7"
+   ]
+  ],
+  "trpc.video_app_short_video.trpc_user_subscribe_service.UserSubscribe/getSubscribeList": [
+   2,
+   [
+    "classes2",
+    "classes7"
+   ]
+  ],
+  "trpc.video_detail.counter_server.CounterWriteService/Inc": [
+   2,
+   [
+    "classes10",
+    "classes2"
+   ]
+  ],
+  "trpc.video_shortinfra_mini_drama.mini_drama_report.MiniDramaReport/ECOKairosReport": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.video_snsinfra.fusion_follow_read.FusionFollowReadClient/CheckFollow": [
+   2,
+   [
+    "classes2",
+    "classes9"
+   ]
+  ],
+  "trpc.video_snsinfra.fusion_follow_read.FusionFollowReadClient/QueryFollowList": [
+   1,
+   [
+    "classes2"
+   ]
+  ],
+  "trpc.video_snsinfra.fusion_follow_write.FusionFollowWriteClient/Follow": [
+   2,
+   [
+    "classes2",
+    "classes7"
+   ]
+  ],
+  "trpc.vip_ad_promotion.promotion_limit_svr.Limit/LimitWrite": [
+   5,
+   [
+    "classes16",
+    "classes2",
+    "classes30",
+    "classes5",
+    "classes7"
+   ]
+  ],
+  "trpc.ai_core.piv.Resource/GetFederationToken": [
+   2,
+   [
+    "classes3",
+    "classes33"
+   ]
+  ],
+  "trpc.ai_engine.mixer.AiEngineHistory/DeleteHistory": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.ai_engine.mixer.AiEngineHistory/GetHistory": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.iwan.game_user_detection.GameUserDetection/CheckNeedLogin": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.iwan.game_user_detection.GameUserDetection/EventReport": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.iwan.sdk_report.Report/DistributionReport": [
+   2,
+   [
+    "classes3",
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.valueattribution.ValueAttribution/AttributionReport": [
+   2,
+   [
+    "classes3",
+    "classes32"
+   ]
+  ],
+  "trpc.live_main_logic.live_chatroom_hotmsg_write.LiveChatroomHotmsgWrite/Set": [
+   3,
+   [
+    "classes15",
+    "classes17",
+    "classes3"
+   ]
+  ],
+  "trpc.live_main_logic.live_chatroom_hotmsg_write.LiveChatroomHotmsgWrite/UnSet": [
+   3,
+   [
+    "classes15",
+    "classes17",
+    "classes3"
+   ]
+  ],
+  "trpc.live_main_logic.live_long_video_accompany.LiveLongVideoAccompany/RecommendForVideoPage": [
+   2,
+   [
+    "classes3",
+    "classes5"
+   ]
+  ],
+  "trpc.multi_vector_layout.mvl_controller.MVLNavigationService/getNaviPage": [
+   7,
+   [
+    "classes10",
+    "classes14",
+    "classes3",
+    "classes33",
+    "classes9"
+   ]
+  ],
+  "trpc.product_auth.app_get_product_auth.DanmuPayInfoServiceNew/GetDanmuPayInfo": [
+   2,
+   [
+    "classes3",
+    "classes4"
+   ]
+  ],
+  "trpc.universal_backend_service.cache_list.CacheListService/GetPreDownloadCidList": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.user_data.userinfo_apater.UserinfoApaterPBSvr/EditUserData": [
+   2,
+   [
+    "classes10",
+    "classes3"
+   ]
+  ],
+  "trpc.video.general_game.VideoGeneralGame/ExecTCB": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video.general_game.VideoGeneralGame/QueryUserInfo": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_doki.doki_admin_adapter.AdminAdapterService/GetTeaHouseLv3Interact": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_doki.doki_admin_adapter.AdminAdapterService/GetWatchModeInfo": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_doki.doki_admin_adapter.AdminAdapterService/WriteTeaHouseInteract": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_doki.ip_video_cut_share.IpVideoCutShare/GetVideoCutProcess": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_doki.ip_video_cut_share.IpVideoCutShare/GetVideoCutTemplate": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_live.chatroom_comment_operation.PublishService/PublishComment": [
+   3,
+   [
+    "classes13",
+    "classes17",
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_live.comment_detail.CommentFeedListService/GetCommentFeedList": [
+   2,
+   [
+    "classes17",
+    "classes3"
+   ]
+  ],
+  "trpc.video_app_short_video.follow_list.FollowListService/GetMyRelationNav": [
+   2,
+   [
+    "classes3",
+    "classes9"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetKidInfo": [
+   2,
+   [
+    "classes3",
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetKidMode": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetKidModeWatchTime": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/KidModeTimeControl": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SetKidInfo": [
+   2,
+   [
+    "classes3",
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SetKidModeWatchTime": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SwitchKidMode": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_usercenter_userpage.switch_manager.SwitchManager/GetSwitch": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.video_usercenter_userpage.switch_manager.SwitchManager/SetSwitch": [
+   2,
+   [
+    "classes3",
+    "classes4"
+   ]
+  ],
+  "trpc.vip.ai_agent.Assistant/GetHiAndQuestion": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vip.ai_agent.Assistant/GetTabInfo": [
+   2,
+   [
+    "classes3",
+    "classes6"
+   ]
+  ],
+  "trpc.vip.ai_painting.AIPainting/Cancel": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vip.ai_painting.AIPainting/GetDetail": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vip.ai_painting.AIPainting/GetPageInfo": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vip.ai_painting.AIPainting/Guide": [
+   2,
+   [
+    "classes3",
+    "classes32"
+   ]
+  ],
+  "trpc.vip.ai_painting.AIPainting/Operate": [
+   2,
+   [
+    "classes3",
+    "classes32"
+   ]
+  ],
+  "trpc.vip_ad_promotion.promotion.PromotionHub/GetPromotionHub": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vipcontent.app_common_config.VipCommonConfig/GetVipCommonConfig": [
+   4,
+   [
+    "classes10",
+    "classes16",
+    "classes3",
+    "classes6"
+   ]
+  ],
+  "trpc.vipvideo.tpay_access.AuthAccess/Auth": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vipvideo.tpay_access.AuthAccess/Subtitle": [
+   1,
+   [
+    "classes3"
+   ]
+  ],
+  "trpc.vipvideo.tpay_access.AuthAccess/VIPFilter": [
+   2,
+   [
+    "classes3",
+    "classes8"
+   ]
+  ],
+  "trpc.channel.high_fidelity.HighFidelity/GetPage": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.channel_kid.module.KidAgeService/GetAge": [
+   2,
+   [
+    "classes14",
+    "classes4"
+   ]
+  ],
+  "trpc.channel_kid.module.KidAgeService/SetAge": [
+   2,
+   [
+    "classes14",
+    "classes4"
+   ]
+  ],
+  "trpc.comm_adapter.learning_english_adapter.LearningEnglishAdapter/TryLearnEnglish": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.creator_center.topic.VideoTopic/GetAppTopicList": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_auth.LiveWatchTogetherAuth/InviteFriendsHelp": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/AuthCreateWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/CloseAudioVideo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/CloseWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/ExitWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/GetLWTAdminPage": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/GetSkinConfig": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/GetVipPermissionInfo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/GetWatchTogetherRoomInfo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/HeartbeatWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/InviteBotGroupWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/InviteBotWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/InviteOpenAudioVideo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/JoinWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/KickOffWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/OpenAudioVideo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/ReconnectAVRoom": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/ReconnectBotWatchTogether": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_interact.live_watch_together_svr.LiveWatchTogetherSvr/UpgradeRoomRight": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_main_logic.live_askroom_operate_server.LiveAskroomOperateServer/PostComment": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.live_main_logic.live_danmu_write.LiveDanmuWrite/LWTSendMsg": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.message.grade_adapter.GradeService/GetGradeInfo": [
+   4,
+   [
+    "classes15",
+    "classes24",
+    "classes33",
+    "classes4"
+   ]
+  ],
+  "trpc.message.grade_adapter.GradeService/SetJinChengSwitch": [
+   2,
+   [
+    "classes33",
+    "classes4"
+   ]
+  ],
+  "trpc.message.publish_tag.PublishTagService/CreatePublishTagInfo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.message.publish_tag.PublishTagService/GetPublishTagInfo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.new_task_system.task_system.TaskSystem/GetTask": [
+   2,
+   [
+    "classes32",
+    "classes4"
+   ]
+  ],
+  "trpc.personal_center.personal_data_mail.PersonalDataMailService/Mail": [
+   2,
+   [
+    "classes10",
+    "classes4"
+   ]
+  ],
+  "trpc.pre_auth.pre_auth_new.VideoPreAuthService/VideoPreAuth": [
+   5,
+   [
+    "classes32",
+    "classes4",
+    "classes6",
+    "classes8"
+   ]
+  ],
+  "trpc.promotion.adapter.adapter/GetFloatActivity": [
+   3,
+   [
+    "classes32",
+    "classes4",
+    "classes9"
+   ]
+  ],
+  "trpc.qqvideo_drm.security_proxy.SecurityProxy/HitPostProcess": [
+   2,
+   [
+    "classes14",
+    "classes4"
+   ]
+  ],
+  "trpc.sticker.doki_sticker.doki_sticker/AddStickerToLibrary": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.universal_backend_service.star_call.StarCallService/starCall": [
+   2,
+   [
+    "classes4",
+    "classes6"
+   ]
+  ],
+  "trpc.universal_backend_service.user_asset_list.UserAssetListService/AddAsset": [
+   2,
+   [
+    "classes33",
+    "classes4"
+   ]
+  ],
+  "trpc.universal_backend_service.user_asset_list.UserAssetListService/DelAsset": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.universal_backend_service.user_asset_list.UserAssetListService/GetAssetList": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.universal_backend_service.user_asset_list.UserAssetListService/UpdateAsset": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.user_data.userinfo_apater.UserinfoApaterPBSvr/UnbindCyberIdentity": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_app_doki.doki_feed_vote_server.DokiFeedVoteServer/CreateVoteAction": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_app_doki.doki_feed_vote_server.DokiFeedVoteServer/DeleteVoteAction": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_app_doki.doki_feed_vote_server.DokiFeedVoteServer/UpdateVoteAction": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_app_doki.sticker.StickerService/getStickerNavOperate": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_app_live.chatroom_comment_operation.PublishService/PostComment": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_app_ugc.publish_entrance.PublishService/doPublishPageConfigAction": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_detail.language_learning.LearningProgressService/Save": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_pay_ffgn.knowledge_detail.KnowledgeDetail/GetPayBarCoupon": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_pay_ffgn.knowledge_detail.KnowledgeDetail/QueryFamilyDiscount": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_snsinfra.yiqikan_entrance.LWTEntranceSvr/GetLWTEntranceInfo": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetConfig": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetLockStatus": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetRemoteTeen": [
+   2,
+   [
+    "classes4",
+    "classes8"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetReport": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetVerifyPage": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SetLockStatus": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SwitchTeenMode": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/VerifyCode": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.vip_product_manage.cloud_party_watchbeat.CLoudPartyBeatService/GetVipCloudPartyCidList": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.vip_product_manage.cloud_party_watchbeat.CLoudPartyBeatService/ReportVipUserViewTime": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.vipvideo.tpay_access.AuthAccess/KidsLearnEnglishEntrance": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.vsecurity.sec_msg_adapter.SecMsgAdapter/PausePermissionMsg": [
+   2,
+   [
+    "classes14",
+    "classes4"
+   ]
+  ],
+  "trpc.vsecurity.sec_msg_adapter.SecMsgAdapter/PlayPermissionMsg": [
+   2,
+   [
+    "classes14",
+    "classes4"
+   ]
+  ],
+  "trpc.vsecurity.sec_strategy.SecStrategy/FirstExempt": [
+   2,
+   [
+    "classes14",
+    "classes4"
+   ]
+  ],
+  "trpc.videosearch.client_search_report.ClientReportHttp/ReportHttp": [
+   1,
+   [
+    "classes4"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_feeds.Independent/GetUnifiedRefreshAds": [
+   1,
+   [
+    "classes5"
+   ]
+  ],
+  "trpc.channel.feed_back.FeedBackService/DoFeedBackAction": [
+   2,
+   [
+    "classes15",
+    "classes5"
+   ]
+  ],
+  "trpc.cscore_system_v2.cscore_system.CscoreSystem/OnClickVipUserPointTips": [
+   1,
+   [
+    "classes5"
+   ]
+  ],
+  "trpc.doki.attitude_adapter.Adapter/AttitudeOption": [
+   3,
+   [
+    "classes24",
+    "classes33",
+    "classes5"
+   ]
+  ],
+  "trpc.ip_asset.backend.IpAssetBackend/QueryAssetState": [
+   1,
+   [
+    "classes5"
+   ]
+  ],
+  "trpc.ip_asset.page.IPAssetPageService/GetAssetCardByCid": [
+   1,
+   [
+    "classes5"
+   ]
+  ],
+  "trpc.multi_vector_layout.mvl_controller.MVLPersonalService/getMVLPage": [
+   2,
+   [
+    "classes32",
+    "classes5"
+   ]
+  ],
+  "trpc.universal_backend_service.recall_video_negative_feedback.RecallNegativeFeedbackService/negativeFeedback": [
+   1,
+   [
+    "classes5"
+   ]
+  ],
+  "trpc.video_app_doki.ip_famous_scene.IPFamousSceneAPP/GetShareIPTemple": [
+   2,
+   [
+    "classes32",
+    "classes5"
+   ]
+  ],
+  "trpc.vip_ad_promotion.access_adaptor.CommonAccessService/AccessPromotion": [
+   3,
+   [
+    "classes30",
+    "classes5",
+    "classes8"
+   ]
+  ],
+  "trpc.anubis_proj.write_access.WriteAdapter/TicketTrade": [
+   3,
+   [
+    "classes6",
+    "classes8"
+   ]
+  ],
+  "trpc.channel.feed_back.FeedBackService/doFeedbackSceneInfo": [
+   2,
+   [
+    "classes6",
+    "classes9"
+   ]
+  ],
+  "trpc.channel.feed_back.FeedBackService/doFeedbackSceneSubmit": [
+   2,
+   [
+    "classes6",
+    "classes9"
+   ]
+  ],
+  "trpc.definition_qualification.definition_qualification_send.DefinitionQualificationSend/GetVipDefinitionTryUse": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.definition_qualification.definition_qualification_send.DefinitionQualificationSend/GetVipDefinitionTryUseConsume": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.definition_qualification.definition_qualification_send.DefinitionQualificationSend/GetVipDefinitionTryUseQuery": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.universal_backend_service.cache_list.CacheListService/GetCacheListV2": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.universal_backend_service.cache_right_check.DownloadRightCheckService/GetDownloadPlayStatus": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.vft_payfe.bff_service.Union/Invoke": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.video_detail.download_rec.DRDownloadRecommendService/getRecommend": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.video_pay_ffgn.vipcenter.VCUpgradeDialogService/getUpgradeDialogData": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.video_pay_ffgn.vipcenter.Vipcenter/UnfreezeCoupon": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.video_pay_ffgn.vipcenter.Vipcenter/VCOtherTabCards": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.vip.ai_agent.Assistant/RecognizeIntent": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.vip.ai_agent.Faq/VIPGetCosToken": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.vip_order.vip_order_add.VipOrderAddCgi/TicketCheckCgi": [
+   4,
+   [
+    "classes16",
+    "classes6",
+    "classes8"
+   ]
+  ],
+  "trpc.vip_product_manage.product_receive.ProductReceive/Receive": [
+   2,
+   [
+    "classes16",
+    "classes6"
+   ]
+  ],
+  "trpc.vipcontent.promotional_slot.PromotionalSlot/InPlayTouchpoints": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.vipcontent.vip_area_channel.VIPAreaChannelUN/IDCard": [
+   3,
+   [
+    "classes16",
+    "classes6"
+   ]
+  ],
+  "trpc.vsecurity.sec_msg_adapter.SecMsgAdapter/PlayToastMsg": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.rconfig.log_task_svr.GetLogConfigService/GetLogConfig": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.rconfig.log_task_svr.UploadLogStatusService/UpdateLogConfigStatus": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.rconfig.log_task_svr.UploadLogStatusService/UpdateLogUploadStatus": [
+   1,
+   [
+    "classes6"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_time_point.Vote/VoteSummary": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.universal_backend_service.red_dot_adaptor.MessageUnreadMark/GetUnReadMark": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/GetAttentList": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.vector_layout.vl_card_moudle.VlCardModule/GetFullCardPackage": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.vector_layout.vl_card_moudle.VlCardModule/GetUpdatedCardPackageByCardName": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.vector_layout.vl_card_moudle.VlCardModule/GetUpdatedCardPackageByResourceVersion": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.video_media.cover_info_query.CoverInfoQueryApp/AppQuery": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.vip_ad_promotion.access_adaptor.Adaptor/VideoCardAdaptor": [
+   1,
+   [
+    "classes7"
+   ]
+  ],
+  "trpc.anywhere_door.account.Account/Login": [
+   2,
+   [
+    "classes32",
+    "classes8"
+   ]
+  ],
+  "trpc.anywhere_door.account.Account/Logout": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.anywhere_door.account.Account/Refresh": [
+   3,
+   [
+    "classes14",
+    "classes8"
+   ]
+  ],
+  "trpc.definition_qualification.definition_qualification_send.DefinitionQualificationSend/GetVipDefinitionInfo": [
+   2,
+   [
+    "classes22",
+    "classes8"
+   ]
+  ],
+  "trpc.get_toast.privilege_toast.VipToast/GetPrivilegeToast": [
+   2,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.pre_auth.hlw_pre_auth.PreAuthService/GetVideoPreAuth": [
+   3,
+   [
+    "classes33",
+    "classes8"
+   ]
+  ],
+  "trpc.single_pay_go.single_pay_auto.SinglePayAuto/PayAuto": [
+   2,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.universal_backend_service.player_extra.PlayerExtraService/PlayerExtra": [
+   2,
+   [
+    "classes22",
+    "classes8"
+   ]
+  ],
+  "trpc.user_data.userinfo_apater.UpdateSubVuidInfoWriteSvr/UpdateSubVuidInfo": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_album_list.video_album_list_operation.VideoAlbumListOperationService/CreateAlbum": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_album_list.video_album_list_operation.VideoAlbumListOperationService/batchQueryAlbumState": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_album_list.video_album_list_operation.VideoAlbumListOperationService/queryAlbum": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_album_list.video_album_list_operation.VideoAlbumListOperationService/queryAlbumList": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_album_list.video_album_list_operation.VideoAlbumListOperationService/updateAlbum": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_app_live.chatroom_comment_operation.PraiseService/PraiseComment": [
+   3,
+   [
+    "classes29",
+    "classes33",
+    "classes8"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/AddOrUpdate": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/Del": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/DelAll": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/GetBatch": [
+   2,
+   [
+    "classes29",
+    "classes8"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/GetList": [
+   2,
+   [
+    "classes29",
+    "classes8"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/GetUI": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SetRemoteTeenMode": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SwitchRemoteTeen": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_ucenter.auth_center.AuthCenter/Login": [
+   2,
+   [
+    "classes32",
+    "classes8"
+   ]
+  ],
+  "trpc.video_ucenter.auth_center.AuthCenter/Logout": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_ucenter.auth_center.AuthCenter/RefreshToken": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_ucenter.fvip_page.FvipPage/DelSubVuid": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.video_ucenter.fvip_page.FvipPage/GetFVipPage": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.yiqikan.bubble_entrance.Entrance/GetBubbleEntrance": [
+   1,
+   [
+    "classes8"
+   ]
+  ],
+  "trpc.MobileUniversal.unicom_read.UnicomReadService/CheckMobileOrder": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.MobileUniversal.unicom_read.UnicomReadService/CheckUnionComOrder": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.MobileUniversal.unicom_read.UnicomReadService/CheckUserOperator": [
+   2,
+   [
+    "classes33",
+    "classes9"
+   ]
+  ],
+  "trpc.activity.memberExperience.ActivityTcp/getNewUserLandingUrl": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.creator_center.backend.video_managerment_app/GetUserVidList": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.creator_center_backend.task_center.StatisticOperate/StatisticEvent": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.creator_center_backend.video_manager.VideoManager/OperateVideo": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.doki_star.identify_operation.DokiOperationService/GetDokiOperations": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.feeds.creator_content_pull.CreatorContentPull/ConfirmCreatorContentPull": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.feeds.creator_content_pull.CreatorContentPull/GetShortVideoTabConfig": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.flow_pool.gateway.FlowPoolActivity/GetPromotion": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.nova.aiagentproxy.Aiproxy/TtsProxy": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.universal_backend_service.message_unread_mark.MessageUnreadMark/GetUnReadMark": [
+   2,
+   [
+    "classes10",
+    "classes9"
+   ]
+  ],
+  "trpc.universal_backend_service.user_toast_freq.UserToastFreqService/UserToastFreq": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.universal_backend_service.video_list.VideoListService/getAssetList": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_album_list.video_album_list_operation.VideoAlbumListOperationService/getAlbumListDetail": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_app_doki.switch_manager.SwitchManager/GetSwitchWithQimei": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_app_doki.switch_manager.SwitchManager/SetSwitchWithQimei": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_app_short_video.message_unread_marks.MessageUnreadMark/ConfirmUnReadMark": [
+   2,
+   [
+    "classes29",
+    "classes9"
+   ]
+  ],
+  "trpc.video_app_short_video.message_unread_marks.MessageUnreadMark/GetUnReadMark": [
+   3,
+   [
+    "classes28",
+    "classes29",
+    "classes9"
+   ]
+  ],
+  "trpc.video_ucenter.video_url_check.VideoUrlCheck/CheckUrl": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_ucenter.video_url_check.VideoUrlCheck/SecureUrlList": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_universal.chat_messsage_sync.ChatMessageSync/ClearHistoryMessage": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_universal.chat_messsage_sync.ChatMessageSync/GetBotInfo": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.video_universal.chat_messsage_sync.ChatMessageSync/GetGuideReply": [
+   1,
+   [
+    "classes9"
+   ]
+  ],
+  "trpc.barrage.person_barrage.PersonBarrageService/GetUserVIDBarrage": [
+   2,
+   [
+    "classes10",
+    "classes22"
+   ]
+  ],
+  "trpc.business_splash.ad_ssp_splash.splashService/GetSplashPreload": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.business_splash.ad_ssp_splash.splashService/GetSplashRealtimePoll": [
+   2,
+   [
+    "classes10",
+    "classes13"
+   ]
+  ],
+  "trpc.creator_center_backend.entrance.EntranceCreatorAccountService/GenCreatorAccount": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.creator_center_backend.entrance.EntranceCreatorAccountService/GetCreatorStatus": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.doki_star.star_theme.StarThemeV2/GetUserHistory": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.doki_star.star_theme.StarThemeV2/SetTheme": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.iwan.bubble_tips.BubbleTips/GetBubbleTips": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.iwan.game_auto_download.GameAutoDownload/GetGameList": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.navigation.app_nav.AppNav/GetChannelList": [
+   2,
+   [
+    "classes10",
+    "classes33"
+   ]
+  ],
+  "trpc.nova.backend.Ai/ClearVideoMessageUnread": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.private_message.chat_message_mgr.ChatMessageMgr/GetMessageConfig": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.private_message.chat_message_mgr.ChatMessageMgr/UpdateMessageConfig": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.universal_backend_service.notify_merge.NotifyRead/ReadList": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.universal_backend_service.video_list.VideoListService/getAlbumList": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.user_data.personal_recommend_setting.PersonalRecommendSettingTrpc/GetRecommendSetting": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.user_data.personal_recommend_setting.PersonalRecommendSettingTrpc/SetRecommendSetting": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.user_data.userinfo_read.UserinfoRead/GetUserProfile": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.vepc_tools.env_info.EnvInfoSrv/GetEnvList": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.vgopen.vgopen_data_report.VgopenDataReport/GameOpenFlowDataReport": [
+   2,
+   [
+    "classes10",
+    "classes29"
+   ]
+  ],
+  "trpc.video_detail.share_info.ShareInfo/GetShareItemSign": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.video_growth_config.gateway.ResourcePreloadService/GetPreloadResourceList": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.video_shortinfra.bind_miniprogram_service.BindMiniProgramService/BindID": [
+   1,
+   [
+    "classes10"
+   ]
+  ],
+  "trpc.videosearch.hot_rank.HotRankServant/HotRank": [
+   2,
+   [
+    "classes10",
+    "classes19"
+   ]
+  ],
+  "trpc.product_group.ipshelf.Native/Checkout": [
+   1,
+   [
+    "classes11"
+   ]
+  ],
+  "trpc.product_group.ipshelf.Native/IPShelf": [
+   1,
+   [
+    "classes11"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/CouponMsgDialog": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/CouponUnfreeze": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/Package": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/PackageList": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/Promotion": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/StartRedPacketCountdown": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/UpgradeDialog": [
+   2,
+   [
+    "classes11",
+    "classes16"
+   ]
+  ],
+  "trpc.vipcontent.vipcenter.VIPCenterPage/VipPlusRefresh": [
+   1,
+   [
+    "classes11"
+   ]
+  ],
+  "trpc.linglong.theme_builder.HTTPService/page": [
+   1,
+   [
+    "classes11"
+   ]
+  ],
+  "trpc.linglong.theme_builder.TestHTTPService/page": [
+   1,
+   [
+    "classes11"
+   ]
+  ],
+  "trpc.business_compliance.video_ad_ssp_config.UserSwitch/GetStatus": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.business_compliance.video_ad_ssp_config.UserSwitch/SetStatus": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_feeds.ServerAdFeedsVideo/GetDownloadAdData": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_feeds.ServerAdFeedsVideo/GetPersonalCenterAdData": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_feeds.ServerAdFeedsVideo/GetSearchAdData": [
+   2,
+   [
+    "classes13",
+    "classes19"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_time_point.push_ad_point/GetPushAd": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_time_point.push_ad_point/GetPushAdPoint": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.creator_center.backend.video_managerment_app/CheckUserUploadVideoPermission": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.creator_center_backend.frontpage.PublishEntranceService/QueryBanners": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.creator_center_backend.frontpage.PublishEntranceService/QueryPublishEntrances": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.creator_center_backend.video_manager.VideoManager/SetVideoInfo": [
+   2,
+   [
+    "classes13",
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.mobile_widget.MobileWidget/GetData": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.live_main_logic.live_permission_server.LiveIDascCheckSvr/GetIDascCheck": [
+   1,
+   [
+    "classes13"
+   ]
+  ],
+  "trpc.vcms_creator_center.backend.UploadSvc/UploadInit": [
+   2,
+   [
+    "classes13",
+    "classes32"
+   ]
+  ],
+  "trpc.channel_kid.teenager_service.TeenCommonService/GetTeenVideoLibrary": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.push_channel.gateway.MobileGateway/PollMessage": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.pushcenter.usermanager.ReadNumberPacket/GetUserTagList": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.red_packet_rain_proj.red_packet_rain_adapter.RainApi/Lottery": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.red_packet_rain_proj.red_packet_rain_adapter.RainApi/QueryConfig": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.reward_ad_ssp.account_center.exchange/Exchange": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_ad_ssp_service.adService/GetFollowHeartRewardAdInfo": [
+   3,
+   [
+    "classes14",
+    "classes31",
+    "classes32"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_ad_ssp_service.adService/RewardAdInfo": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_ad_ssp_service.adService/RewardAdNewPlay": [
+   3,
+   [
+    "classes14",
+    "classes31",
+    "classes32"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_ad_ssp_service.adService/RewardAdNewUpdate": [
+   3,
+   [
+    "classes14",
+    "classes31",
+    "classes32"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_judgment.pendant/GetRewardPendant": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_judgment.reward_free_mode/GetRewardEntranceInfo": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.video_app_live.live_label_query.live_label_query/GetLabelList": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.video_app_live.live_label_query.live_label_query/SearchLabel": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.video_shortinfra.short_video_user_profile.ShortVideoUserProfileService/CheckShortVideoUserProfile": [
+   1,
+   [
+    "classes14"
+   ]
+  ],
+  "trpc.channel.foru.ForUService/RefreshForYouChasing": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.channel.heavy_play.HeavyPlayService/RefreshForYouChasing": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.message.role_signin.ExpressService/doExpress": [
+   2,
+   [
+    "classes15",
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.cache_list.RenderCacheItemService/renderCacheItem": [
+   2,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.universal_backend_service.message_merge.MessageMerge/Del": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.universal_backend_service.notify_center.NotifyService/Delete": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.universal_backend_service.pre_cache.PreCacheService/GetPreCacheList": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.video_pay_ffgn.recall_knowledge.KnowledgeService/GetBundlePage": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.video_pay_ffgn.study_plan.StudyPlan/GetPugcLearningPlan": [
+   1,
+   [
+    "classes15"
+   ]
+  ],
+  "trpc.adapter_group.mobile_sdk_adapter.CMCCPromoPushService/GetSDKInitData": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.adapter_group.mobile_sdk_adapter.CMCCPromoPushService/UploadPromoData": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.auth_group.auth_resource.AuthResource/VipMagazineAuth": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_out_paster.RpcAdDetailFeeds/GetAdDetailFeedsDirect": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.channel.cms_operation_proc.CMSOperationProcService/Exposure": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.flow_pool.gateway.FlowPoolActivity/GetPromotionByCid": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.sec_group.last_playback.PauseCmdService/WritePauseCmdLog": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.universal_backend_service.cache_right_check.CheckDownloadCopyrightService/checkDownloadCopyrightList": [
+   2,
+   [
+    "classes16",
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.without_video.WithoutVideoService/GetWithoutVideoCidList": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_ec_promotion.vmall_subscribe.VmallSubscribe/SubscribeProduct": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_mall.vmall_search.VmallSearchTRPC/mallHotWord": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_pay_ffgn.knowledge_rank.KnowledgeRank/GetTabList": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_pay_ffgn.study_plan.StudyPlan/IsAlbumJoinStudyPlan": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_pay_ffgn.vipcenter.VCCouponMsgDialogService/getCouponData": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_shortinfra.short_video_coupons.ShortVideoCouponsService/GetCouponsFloatInfo": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_shortinfra.short_video_coupons.ShortVideoCouponsService/RefreshCouponsInfo": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.video_shortinfra.short_video_coupons.ShortVideoCouponsService/TakeCouponsInfo": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.vip_order.vip_order_add.VipOrderAddCgi/TicketCheckBatchCgi": [
+   2,
+   [
+    "classes16",
+    "classes33"
+   ]
+  ],
+  "trpc.vipvideo.tpay_access.AuthAccess/Dubbing": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.vsecurity.sec_read.Reader/GetLoginAccountState": [
+   1,
+   [
+    "classes16"
+   ]
+  ],
+  "trpc.ilive.comm_interact_info_svr.CommInteractInfoSvr/GetLatestInteractInfo": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.ilive.live_replay_msg_read_proxy.LiveReplayMsgReadProxy/GetLiveReplayMsg": [
+   2,
+   [
+    "classes17",
+    "classes19"
+   ]
+  ],
+  "trpc.live_host_message.live_host_read.LiveHostRead/GetMatchState": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_interact.live_event_server.LiveEventServer/EventReport": [
+   2,
+   [
+    "classes17",
+    "classes19"
+   ]
+  ],
+  "trpc.live_interact.live_power_read_server.LivePowerReadServer/GetAllGiftStars": [
+   1,
+   [
+    "classes17"
+   ]
+  ],
+  "trpc.live_interact.live_program_list.LiveProgramList/GetProgramList": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_danmu_read.LiveDanmuRead/GetMentionUserList": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_danmu_write.LiveDanmuWrite/getLiveDmLikeNum": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_danmu_write.LiveDanmuWrite/sendLiveDmLike": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_enter_server.LiveEnterServer/EnterLive": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_enter_server.LiveEnterServer/GetLiveConfig": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_notice.LiveNotice/QueryLivePreInfo": [
+   3,
+   [
+    "classes17",
+    "classes18",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_notice.LiveNotice/SubLivePre": [
+   3,
+   [
+    "classes17",
+    "classes18",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_notice.LiveNotice/UnSubLivePre": [
+   3,
+   [
+    "classes17",
+    "classes18",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_privacy_permission.LivePrivacyPermission/GetRtx": [
+   1,
+   [
+    "classes17"
+   ]
+  ],
+  "trpc.live_main_logic.live_user_info_server.LiveUserInfoServer/GetLiveRelatedAnchorDetail": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.live_main_logic.live_user_info_server.LiveUserInfoServer/GetLiveUserInfo": [
+   3,
+   [
+    "classes17",
+    "classes20",
+    "classes30"
+   ]
+  ],
+  "trpc.live_main_logic.live_user_property_server.LiveUserPropertyService/GetUserProperty": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.ten_video_live.trpc_live_detail.LiveDetailService/getLiveSharePosterInfo": [
+   1,
+   [
+    "classes17"
+   ]
+  ],
+  "trpc.ten_video_live.trpc_live_detail.LiveReservationService/getReservationList": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.ten_video_live.trpc_live_detail.LiveReservationService/getReservationStatus": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.ten_video_live.trpc_live_poll.LiveDetailService/authenticate": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.ten_video_live.trpc_live_poll.LiveInfoService/refreshLiveData": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.video_app_live.live_system_msg_push.LivePushStatusChangeService/changePushStatus": [
+   2,
+   [
+    "classes17",
+    "classes20"
+   ]
+  ],
+  "trpc.vgift.gift_list.GiftListService/GetGiftList": [
+   2,
+   [
+    "classes17"
+   ]
+  ],
+  "trpc.vipvideo.tpay_access.TpayAccess/LivePayCgi": [
+   2,
+   [
+    "classes17"
+   ]
+  ],
+  "trpc.vgift.conf_server.conf_server/GetRankStyle": [
+   1,
+   [
+    "classes17"
+   ]
+  ],
+  "trpc.ai_engine.mixer.AIOmni/GetDefaultLine": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.ai_engine.mixer.AIOmni/GetQQMusicRes": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.coin_center.common.WelfarePlayService/StartWelfarePlay": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.flow_pool.gateway.GatewayService/SaveMVLSession": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.access.AccessApi/ExchangeReward": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.access.AccessApi/QueryProgress": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.access.AccessApi/QueryRetainPopupContent": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.access.AccessApi/ReceiveReward": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.browse_component.BrowseService/Exec": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.ComponentAction/ActNewerBenefitSubTask": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.ComponentAction/ActPushOnSubTask": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.ComponentAction/ActSignInSubTask": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.SignService/DoSign": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.TreasureBoxService/OpenTreasureBox": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.TreasureBoxService/QueryTreasureBox": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_action.TreasureBoxService/StartTimer": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_fission.Fission/ExecHelpFission": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_fission.Fission/UserStartHelpFission": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_fission.RecruitUser/ObtainRecruitReward": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_fission.RecruitUser/UserStartRecruit": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.component_related_external.RelatedExternal/PvExchangeExec": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.AdPullService/PullAds": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/BatchPullBizAdInfosForWeb": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/BatchPullDynamicVideoAdInfos": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/BatchQueryBizAdInfos": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/PreBonusQuery": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/PreContinueBonusQuery": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/QueryUnlockModuleAdInfos": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/ReceiveReservedCoin": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/ReservationCoin": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/StartTimeLimitedTask": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.generic_task.GenericTask/UserActivityRenewal": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.growth_raptor.security_verification.SecurityVerification/PreRiskValidator": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.live_main_logic.live_danmu_richmedia_info.LiveDanmuRichmediaInfo/GetPayInfoBatch": [
+   2,
+   [
+    "classes18",
+    "classes19"
+   ]
+  ],
+  "trpc.live_main_logic.live_danmu_write.LiveDanmuWrite/publishMsg": [
+   2,
+   [
+    "classes18",
+    "classes19"
+   ]
+  ],
+  "trpc.phone_gateway.one_click_access.PhoneGateway/getPhone": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.phone_gateway.one_click_access.PhoneGateway/getUplinkContent": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.query_vipinfo.vipinfo.QueryVipInfo/GetVipUserInfo": [
+   2,
+   [
+    "classes18",
+    "classes32"
+   ]
+  ],
+  "trpc.video_ec_push.vmall_msg_notify.VmallMsgNotify/MarkReadEventMsg": [
+   2,
+   [
+    "classes18",
+    "classes30"
+   ]
+  ],
+  "trpc.video_usercenter_taskcenter.task_center_read.SignInRemindService/ToggleStateChange": [
+   1,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.ai_engine.mixer.AiOmniHttp/GetPicRes": [
+   2,
+   [
+    "classes18"
+   ]
+  ],
+  "trpc.videosearch.smartboxServer.SugRecall/GetSug": [
+   1,
+   [
+    "classes19"
+   ]
+  ],
+  "trpc.videosearch.mobile_search.HttpMobileRecall/MbSearchHttp": [
+   2,
+   [
+    "classes19",
+    "classes32"
+   ]
+  ],
+  "trpc.videosearch.search_cgi.http/load_playsource_list_info": [
+   1,
+   [
+    "classes19"
+   ]
+  ],
+  "trpc.live_main_logic.live_notice.LiveNotice/SubLivePreBatch": [
+   1,
+   [
+    "classes20"
+   ]
+  ],
+  "trpc.ten_video_live.set_live_pendantin.live_pendantin_update/GetProductInfo": [
+   1,
+   [
+    "classes20"
+   ]
+  ],
+  "trpc.video_app_live.live_system_msg_push.LivePushStatusChangeService/getPushStatus": [
+   1,
+   [
+    "classes20"
+   ]
+  ],
+  "trpc.barrage.barrage_reply.BarrageBot/GetBarrageBotReply": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.barrage_reply.BarrageReply/ReportBarrageExposure": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.custom_barrage.CustomBarrage/GetDMEffectConfig": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.custom_barrage.CustomBarrage/GetDMStartUpConfig": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.custom_barrage.CustomBarrage/GetInteract": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.custom_barrage.CustomBarrage/GetUGCDMInfo": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.custom_barrage.CustomBarrage/VoteAndGetVoteInfo": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.publish_template.PublishTemplate/GetPublishTemplates": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.setting_entrance.SettingEntrance/GetEntryInfo": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.word_shield.WordShield/GetWordShield": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.barrage.word_shield.WordShield/UpdateWordShield": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.danmu.danmu_switch_comm.DanmuSwitch/getVideoDanmuSwitch": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.doki_star.clock_logic.Adapter/PunchAction": [
+   2,
+   [
+    "classes22",
+    "classes24"
+   ]
+  ],
+  "trpc.magic.share_assist_module.share_assist/CallBackNotice": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.message.danmu_richdata.Richdata/CheckEmojiAuth": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.message.danmu_richdata.Richdata/GetPublishInfo": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.message.danmu_richdata.Richdata/GetRichData": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.msg_center.barrage_bind.BarrageService/BindLabel": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.msg_center.barrage_view_access.BarrageViewAccess/GetDMSegmentInfo": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.msg_center.barrage_view_access.BarrageViewAccess/GetLightDMSegmentInfo": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.msg_center.barrage_view_access.BarrageViewAccess/GetOperationAccountDM": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.ventry.tools.VideoDetailExtraDataService/GetVideoDetailExtraData": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.video_app_doki.mini_game_rank.MiniGameRankService/GetActivityConfig": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.video_app_doki.mini_game_rank.MiniGameRankService/ReportScore": [
+   1,
+   [
+    "classes22"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_feeds.ServerAdFeedsVideo/GetSlotAdData": [
+   2,
+   [
+    "classes23",
+    "classes31"
+   ]
+  ],
+  "trpc.kt_st_login.login_logic.LoginLogic/AuthorizeCast": [
+   2,
+   [
+    "classes23",
+    "classes30"
+   ]
+  ],
+  "trpc.kt_st_login.authrefresh.Authrefresh/CheckAndGetToken": [
+   2,
+   [
+    "classes23",
+    "classes30"
+   ]
+  ],
+  "trpc.dot_platform.video_tag_srv.VideoTag/GetVideoTag": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.msg_center.barrage_check_in.BarrageCheckIn/ShareInfo": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.share.share_poster.SharePoster/GetScreenshotShareInfo": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.universal_backend_service.quick_video.QuickVideoPb/GetQuickVideoInfo": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_app_doki.doki_interact_imprint.ProgressbarInteractImprintService/GetImprintChart": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_app_doki.famous_scene_rank_read.FamousSceneRankRead/GetFamousSceneVoteToast": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_app_doki.famous_scene_rank_write.FamousSceneRankWrite/VoteFamousScene": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_app_doki.ip_famous_scene.ShareFamousScene/GetShareProduct": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_app_doki.ip_video_cut_share.IpVideoCutShare/BuildUserShareInfo": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_app_doki.ip_video_cut_share.IpVideoCutShare/CheckUserShare": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.video_publishing_feed.cut_ocr_poster.CaptionListService/getCaptionList": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.videoai.videocovercrop.HandleScreenShotDefault/ScreenShot": [
+   1,
+   [
+    "classes24"
+   ]
+  ],
+  "trpc.nova.backend.Ai/GetUserUnlockStory": [
+   1,
+   [
+    "classes28"
+   ]
+  ],
+  "trpc.iwan.front_storage.FrontStorage/Get": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.iwan.front_storage.FrontStorage/Set": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.iwan.small_game_center.SmallGameCenter/GetGameMissionRewardRemind": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.vgopen.mini_game_detail.MiniGameDetail/GetNativeGameInfo": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.vgopen.mini_game_detail.MiniGameDetail/GetPreloadGames": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.vgopen.vgopen_data_report.VgopenDataReport/BatchGameOpenFlowDataReport": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_app_short_video.message_unread_marks.MessageUnreadMark/ExposureUnReadMark": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/DelGuessFollow": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_history.interface_server.InterfaceService/GetGuessFollow": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_snsinfra.dressing_center.AppDressingCenter/GetSKUInfos": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_snsinfra.dressing_center.AppDressingCenter/WearSkus": [
+   2,
+   [
+    "classes29",
+    "classes32"
+   ]
+  ],
+  "trpc.video_ucenter.account_center.AccountCenter/DeleteHomeRelation": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.account_center.AccountCenter/PreCheckDeleteRelation": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.account_center.AccountCenter/SubVuidExit": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.account_center.AccountCenter/UpdateRecommendAlbum": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.fvip.SubAccountManager/ClearSpecifyDevice": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.fvip.SubAccountManager/GetSpecifyAccount": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.fvip.SubAccountManager/SetSpecifyDevice": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_ucenter.fvip.SubAccountManager/UpdateRecommendAlbum": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_universal.personal_center_page_mvl.RedDotService/ConfirmRedDot": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.video_universal.personal_center_page_mvl.RedDotService/ExposureRedDot": [
+   1,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.ilive.ilive_pic_upload.IlivePicUpload/PicUpload": [
+   2,
+   [
+    "classes29"
+   ]
+  ],
+  "trpc.benefit_proj.acquire_benefit.DailyPass/Operate": [
+   2,
+   [
+    "classes30",
+    "classes32"
+   ]
+  ],
+  "trpc.video_mall.vmall_coupon_user.CouponUserService/GenCoupon": [
+   1,
+   [
+    "classes30"
+   ]
+  ],
+  "trpc.vip.ai_agent.Assistant/GetFederationToken": [
+   1,
+   [
+    "classes30"
+   ]
+  ],
+  "trpc.vip_ad_promotion.surprise_gift_send.SurpriseGiftSend/SendGift": [
+   1,
+   [
+    "classes30"
+   ]
+  ],
+  "trpc.vipcontent.app_common_config.AppCommonConfig/GetFamilySubIdentityBenefitPerception": [
+   1,
+   [
+    "classes30"
+   ]
+  ],
+  "trpc.business_feeds.video_ad_ssp_feeds.Independent/GetAds": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_anchor.Anchor/AdAnchor": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_anchor.Anchor/AdAnchorReal": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_pause.Pause/GetPauseAd": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_post.Post/GetPostAd": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.business_inside_video.ad_ssp_widget.Widget/GetSpeedPanelAd": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.business_inside_video.open_id_convert.OpenIDConvert/ConvertQQOpenID": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.reward_ad_ssp.reward_ad_ssp_service.adService/RewardAdBenefitGrant": [
+   1,
+   [
+    "classes31"
+   ]
+  ],
+  "trpc.activity.memberExperience.ActivityTcp/getHomeGrowPopupUrl": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center.backend.JoinAlert/GetJoinAlertStatus": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.cover_cooperation.CoverCooperationService/GetCoverList": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.om_adapter.OmAppAdatper/VideoContentSyncSwitch": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.video_manager.VideoManager/FilmPromote": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.video_manager.VideoManager/GetUserCoverLimit": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.video_manager.VideoManager/GetVideoInfo": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.video_tags.VideoTags/CheckTagStatus": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.video_tags.VideoTags/GetPublishEntryConfig": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.creator_center_backend.video_tags.VideoTags/GetPublishVideoCats": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.flow_pool.gateway.FlowPoolActivity/GetPromotionGlobalConfig": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.growth_activity.growth_server.PVExchProxy/PVExchTaskComplete": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ilive.pcid_collection_svr.PcidCollectionSvr/GetPidRelatedPcids": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.chosen_page_service.ChosenPageService/GetRecentGameSlip": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.game_version_booking.GameVersionBooking/AutoDownloadCallBack": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.game_version_booking.GameVersionBooking/GetAutoDownloadGames": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.hunt_strategy.HuntStrategy/EventReport": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.hunt_strategy.ReflowTask/GetDownloadSDKInitInfo": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.tab_switch_config.TabSwitchConfig/GetIWTabSwitchConfig": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.iwan.usr_portrait.UsrPortrait/OnlineInsightsWarmUp": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.live_activity.live_mic_list.LiveMicList/SearchAnchor": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.live_main_logic.live_user_info_server.LiveUserInfoServer/GetLiveMultiUserInfo": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.live_main_logic.set_anchor_attribute.SetAnchorAttribute/SetAnchorAttribute": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.share.share_poster.SharePoster/GetSharePosterInfo": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ten_video_live.live_creator_base.LiveCreatorBase/getCreatorBasicInfo": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ten_video_live.live_mic_invite.LiveExitLinkMicService/LiveExitLinkMic": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ten_video_live.live_mic_invite.LiveLinkMicInviteService/LiveLinkMicInvite": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ten_video_live.live_mic_invite.LiveLinkMicInviteeReplyService/LiveLinkMicInviteeReply": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ten_video_live.live_mic_poll_invitation_state.LiveLinkMicInvitationStateService/GetLiveLinkMicInvitationState": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.ten_video_live.trpc_live_detail.LiveDetailService/GetLiveShareInfo": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.tenvideolive.live_mic_friends_list.GetLinkMicAnchorListService/GetLinkMicAnchorList": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.tenvideolive.live_mic_shield.LiveLinkMicShieldService/LiveLinkMicShield": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.video_app_doki.relation_recommend.RelationRecommendService/QueryRelationAuthorizeState": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.video_app_live.link_mic_anchor_list_state.UpdateLinkAnchorListState/UpdateLinkMicAnchorListState": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.video_universal.video_gen_guid.GetGuidData/GetGuidV2": [
+   1,
+   [
+    "classes32"
+   ]
+  ],
+  "trpc.community_ai.ai_assistant.AiAssistant/GetHistory": [
+   2,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.user_asset_list.UserAssetListService/BatchGetAsset": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/AddAsset": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/AddBlack": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/DelAsset": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/DelBlack": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/GetAllBlacks": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.universal_backend_service.video_attent.AttentService/GetAssetCount": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.user_data.userinfo_apater.UserinfoApaterPBSvr/BindCyberIdentity": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.video_app_doki.doki_feed_vote_server.DokiFeedVoteService/doDokiFeedVote": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.video_app_doki.extra_info.ExtraInfo/GetExtraInfo": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.video_app_live.chatroom_comment_operation.PublishService/DeleteComment": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/GetMode": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.video_teenage.teenager.Teenage/SwitchMode": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vip.ai_agent.BabyBot/VIPBabyBotDaily": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vip.ai_agent.BabyBot/VIPBabyBotHistory": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vip.ai_agent.BabyBot/VIPBabyBotPage": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vip.ai_agent.BabyBot/VIPBabyBotRoleSelect": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vip.ai_agent.BabyBot/VIPBabyParentsGuardingPage": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vip.ai_agent.BabyBot/VIPBabyParentsGuardingSetting": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.vipcontent.watch_guide_channel.CoverFilter/BabyAIRobot": [
+   1,
+   [
+    "classes33"
+   ]
+  ],
+  "trpc.rconfig.task_svr.GetConfigService/NativeLoadPatch": [
+   2,
+   [
+    "classes33"
+   ]
+  ]
+ },
+ "urls": {
+  "https://m.v.qq.com/x/app/helpcenter/submit-popover.html": 14,
+  "https://m.v.qq.com/x/app/helpcenter/submit.html": 22,
+  "https://m.v.qq.com/z/app/video-report-h5/index.html": 10,
+  "https://m.v.qq.com/x/app/helpcenter/analysis.html": 1,
+  "https://m.v.qq.com/z/comet/ai-picture-book/index.html": 2,
+  "https://v.qq.com": 7,
+  "https://m.v.qq.com/about/privacy_item.html": 4,
+  "https://m.v.qq.com/activity/downapp_activity.html": 2,
+  "https://m.v.qq.com/activity/h5/edit_profile/index.html": 1,
+  "https://m.v.qq.com/app/restore/index.html": 1,
+  "https://m.v.qq.com/creator/centor/index.html": 1,
+  "https://m.v.qq.com/doki/medal-hall/index.html": 1,
+  "https://m.v.qq.com/personal/info/index.html": 1,
+  "https://m.v.qq.com/x/app/helpcenter/index.html": 5,
+  "https://m.v.qq.com/z/comet/dressing-center/center-new.html": 1,
+  "https://m.v.qq.com/z/xqe/find-pwd/index.html": 1,
+  "https://pbaccess.video.qq.com/trpc.videosearch.client_search_report.ClientReportHttp/ReportHttp": 1,
+  "https://v.qq.com/biu/agreement": 15,
+  "https://m.v.qq.com/m/activity/h5/newMall/index.html": 3,
+  "https://m.v.qq.com/m/activity/h5/newMall": 1,
+  "https://m.v.qq.com": 2,
+  "https://m.v.qq.com/s/topic/v_variety_p/render/zQfs6soC.html": 1,
+  "https://pbaccess.video.qq.com/applet/queryRecommend": 2,
+  "https://m.v.qq.com/album-edit/index.html": 1,
+  "https://m.v.qq.com/community/ip_share/index.html": 6,
+  "https://m.v.qq.com/z/act/speed-smart.html": 2,
+  "https://m.v.qq.com/z/app/pic_shield/index.html": 1,
+  "https://test.m.v.qq.com/album-edit/index.html": 1,
+  "https://v.qq.com/": 6,
+  "http://mcgi.v.qq.com/unicom/check_user_order": 1,
+  "https://commdata.v.qq.com/commdatav2": 3,
+  "https://m.v.qq.com/activity/app/about/qqbrowser.html": 1,
+  "https://m.v.qq.com/free_flow/index.html": 1,
+  "https://m.v.qq.com/hippysearch/#/result": 1,
+  "https://m.v.qq.com/hippysearch": 1,
+  "https://m.v.qq.com/s/topic": 2,
+  "https://m.v.qq.com/s/topic/": 1,
+  "https://m.v.qq.com/tv-series-list/index.html": 1,
+  "https://m.v.qq.com/user/center/index.html": 1,
+  "https://test.m.v.qq.com/hippysearch/index.html#/result": 1,
+  "https://test.m.v.qq.com/hippysearch": 1,
+  "https://test.m.v.qq.com/tv-series-list/index.html": 1,
+  "https://m.v.qq.com/creator/phonebind/index.html": 2,
+  "https://m.v.qq.com/creator/realname/index.html": 1,
+  "https://mcgi.v.qq.com/share": 1,
+  "https://vurl.qq.com/": 1,
+  "https://vurl.qq.com/VideoDetailActivity": 1,
+  "https://pbaccess.video.qq.com/trpc.linglong.theme_builder.HTTPService/page": 1,
+  "https://tpbaccess.video.qq.com/trpc.linglong.theme_builder.TestHTTPService/page": 1,
+  "https://m.v.qq.com/medium-video/face-check/index.html": 1,
+  "https://vv.video.qq.com/getvmind": 2,
+  "https://vv6.video.qq.com/diffvmind": 2,
+  "http://av.video.qq.com/checktime": 1,
+  "https://m.v.qq.com/activity/h5/olympic_red_rain/donate.html": 1,
+  "https://pbaccess.video.qq.com/push/poll/MsgContent": 1,
+  "https://pbaccess.video.qq.com/trpc.anywhere_door.account.Account/Refresh": 1,
+  "https://appcfg.v.qq.com/getconf": 2,
+  "https://bkvv6.video.qq.com/batchvinfo": 1,
+  "https://bkvv6.video.qq.com/checktime": 1,
+  "https://bkvv6.video.qq.com/getvinfo": 1,
+  "https://m.v.qq.com/feed/screenshot/index.html": 2,
+  "https://prevv.video.qq.com/getvinfo": 1,
+  "https://testvv.video.qq.com/batchvinfo": 1,
+  "https://testvv.video.qq.com/checktime": 1,
+  "https://testvv.video.qq.com/getvinfo": 1,
+  "https://testvv.video.qq.com/monet/ai_lib/get": 1,
+  "https://testvv.video.qq.com/monet/comm_resource/get": 1,
+  "https://vv.video.qq.com/batchvinfo": 1,
+  "https://vv.video.qq.com/checktime": 1,
+  "https://vv.video.qq.com/getvinfo": 1,
+  "https://vv6.video.qq.com/batchvinfo": 1,
+  "https://vv6.video.qq.com/checktime": 1,
+  "https://vv6.video.qq.com/getvinfo": 1,
+  "https://cdn.v.qq.com/invoice/inv_001.pdf": 1,
+  "https://cdn.v.qq.com/banner/vip_001.jpg": 1,
+  "https://cdn.v.qq.com/banner/vip_002.jpg": 1,
+  "https://cdn.v.qq.com/icon/movie.png": 1,
+  "https://cdn.v.qq.com/icon/series.png": 1,
+  "https://cdn.v.qq.com/icon/variety.png": 1,
+  "https://m.v.qq.com/x/m/play": 1,
+  "https://v.qq.com/cache/wuji/object": 1,
+  "https://live.v.qq.com/test/index_h5.html": 1,
+  "https://m.v.qq.com/": 1,
+  "https://m.v.qq.com/mlive/barrage-report/index.html": 2,
+  "https://m.v.qq.com/mlive/share-poster/index.html": 1,
+  "https://pbaccess.video.qq.com": 2,
+  "https://pbaccess.video.qq.com/": 1,
+  "https://test.m.v.qq.com": 1,
+  "https://tpbaccess.video.qq.com": 2,
+  "https://tpbaccess.video.qq.com/": 1,
+  "https://v.qq.com/live/p/newtopic/": 1,
+  "https://fuli.v.qq.com/h5/activity/video_ling/index.html": 1,
+  "https://fuli.v.qq.com/h5/activity/welfare3/": 1,
+  "https://pbaccess.video.qq.com/upload/file": 1,
+  "https://pbaccess.video.qq.com/upload/image": 1,
+  "https://pbaccess.video.qq.com/trpc.videosearch.mobile_search.HttpMobileRecall/MbSearchHttp": 2,
+  "https://pbaccess.video.qq.com/trpc.videosearch.search_cgi.http/load_playsource_list_info": 1,
+  "https://v.qq.com/vip": 1,
+  "https://m.v.qq.com/x/app/helpcenter/question-list.html": 4,
+  "https://dm.video.qq.com/barrage/app/": 1,
+  "https://dm.video.qq.com/test/barrage/app/": 1,
+  "https://m.v.qq.com/topic-feeds-in-video/barrage.html": 1,
+  "https://m.v.qq.com/x/app/helpcenter/survey.html": 1,
+  "https://m.v.qq.com/z/comet/danmu-game/index.html": 1,
+  "https://pbaccess.video.qq.com/fp/gateway/getPromotion": 1,
+  "https://static.dm.video.qq.com/barrage/app/": 1,
+  "https://static.dm.video.qq.com/test/barrage/app/": 1,
+  "https://test.m.v.qq.com/z/comet/danmu-game/index.html": 1,
+  "https://tv.qq.com": 1,
+  "https://vv6.video.qq.com/getvmind": 1,
+  "https://m.v.qq.com/s/topic/v_syjx_p/render/LlAJIpTT.html": 1,
+  "https://m.v.qq.com/mlive/live-stream-config/index.html": 1,
+  "https://pbaccess.video.qq.com/video/generalgame/queryConfigWeb": 1,
+  "https://test.m.v.qq.com/mlive/live-stream-config/index.html": 1,
+  "https://dm.video.qq.com/barrage/app/base/%s": 1,
+  "https://dm.video.qq.com/barrage/app/segment/%s/%s": 1,
+  "https://v.qq.com/cache/wuji_public/object": 2,
+  "http://vv.video.qq.com/diffvmind": 1,
+  "https://m.v.qq.com/m/activity/h5/live-watch-together/index.html#/": 1,
+  "https://test.m.v.qq.com/m/activity/h5/live-watch-together/index.html#/": 1
+ }
+}

@@ -1,0 +1,62 @@
+name: tencent-video
+
+services:
+  tvk-replica:
+    build: .
+    image: tvk-replica:9.04.80.32490
+    container_name: tvk-replica
+    restart: unless-stopped
+    ports:
+      # 宿主机:容器，两个端口用同一变量；改端口只需改 .env 的 TVK_PORT
+      - "${TVK_HOST_PORT:-18710}:${TVK_PORT:-18710}"
+      # 专属程序主动连接此端口；也可由宿主机 HTTPS 反代到这里。
+      - "${TVK_RELAY_HOST_PORT:-18711}:${TVK_RELAY_PORT:-18711}"
+    environment:
+      # 容器内监听端口（Dockerfile 默认 18710）
+      TVK_PORT: "${TVK_PORT:-18710}"
+      # 手机扫码要访问的地址：改成手机能访问到的地址（局域网 IP / 域名）
+      # 留空则自动推断；见 .env.example
+      TVK_PUBLIC_BASE: "${TVK_PUBLIC_BASE:-http://localhost:18710}"
+      # 真实客户端 IP：容器前面若还有一层反代（宿主机 nginx/Caddy、云 LB），
+      # 把**反代的来源网段**写进来，请求日志与设备 last_ip 才会是访客真实地址。
+      #   宿主机 nginx 转发到本容器 -> 通常是 docker 网桥网关，写 172.17.0.0/16 或 172.16.0.0/12
+      # 留空 = 不信任任何代理头（默认）：外部谁都能伪造 X-Forwarded-For，所以宁可不解析。
+      # 直连部署（无前置反代）时保持为空即可 —— 此时 IP 本来就是真实的。
+      TVK_TRUSTED_PROXIES: "${TVK_TRUSTED_PROXIES:-}"
+      TVK_PROXY_HEADER: "${TVK_PROXY_HEADER:-x-forwarded-for}"
+      TVK_ADMIN_USER: "${TVK_ADMIN_USER:-admin}"
+      TVK_ADMIN_PASS: "${TVK_ADMIN_PASS:-admin888}"
+      # vip_only（默认）：免费内容 + 不需要会员的清晰度由客户端直连上游，后台不参与；
+      #                   会员内容与会员清晰度（1080P/4K）走后台 —— 后台连不上也还能看免费片
+      # all：全部走后台（连不上就什么都看不了）
+      TVK_GATEWAY_MODE: "${TVK_GATEWAY_MODE:-vip_only}"
+      # 出站代理，可在后台系统设置覆盖；容器内地址须能访问到代理服务。
+      TVK_UPSTREAM_PROXY: "${TVK_UPSTREAM_PROXY:-}"
+      TVK_UPSTREAM_PROXY_MODE: "${TVK_UPSTREAM_PROXY_MODE:-proxy_only}"
+      TVK_UPSTREAM_RELAY_TOKEN: "${TVK_UPSTREAM_RELAY_TOKEN:-}"
+      TVK_UPSTREAM_RELAY_TIMEOUT: "${TVK_UPSTREAM_RELAY_TIMEOUT:-60}"
+      TVK_RELAY_PORT: "${TVK_RELAY_PORT:-18711}"
+      # 专属转发发行包从源码目录外的只读目录挂载，不把 ZIP 放回仓库。
+      TVK_RELAY_RELEASES: "/relay-releases"
+      # Redis 可在 /setup 中配置，也可用环境变量（环境变量优先）：
+      TVK_REDIS_URL: "${TVK_REDIS_URL:-}"
+      # 微信真实扫码必须配置开放平台应用和回调地址；QQ 使用腾讯官方扫码接口，无需这些凭据。
+      # TVK_WX_APPID: ""
+      # TVK_WX_SECRET: ""
+      # TVK_OAUTH_CALLBACK: "https://your-domain.example/oauth/callback"
+      # 后台显示的 GitHub 代码版本：默认从下方只读挂载的 .git 读取；
+      # 无 .git 的发布包可在宿主环境或 .env 显式设置 TVK_CODE_VERSION。
+      TVK_CODE_VERSION: "${TVK_CODE_VERSION:-}"
+      TZ: "${TZ:-Asia/Shanghai}"
+    volumes:
+      - ./data:/data
+      # 只读 Git 元数据（HEAD/refs），用于展示当前运行代码的 GitHub 提交；不含工作区改动。
+      - ../.git:/app/.git:ro
+      # 默认目录位于仓库外；也可用 .env 的 TVK_RELAY_RELEASES_DIR 指定绝对路径。
+      - ${TVK_RELAY_RELEASES_DIR:-../../tvk-relay-releases}:/relay-releases:ro
+    networks:
+      - tvk
+
+networks:
+  tvk:
+    driver: bridge

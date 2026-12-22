@@ -1,0 +1,95 @@
+# ============================================================================
+# 本仓库只跟踪：文档（docs/）+ 可运行实现（replica/）+ 分析脚本（tools/）
+# 逆向 / 调试中间产物统一放在 temp/，不入库（详见 temp/README.md）
+# ============================================================================
+
+# --- 逆向 & 调试产物（反编译 smali、dex、APK、.so、dump、抓包、浏览器 profile、DB 备份）---
+/temp/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# --- 运行时数据 / 日志 ---
+*.log
+*.db
+*.db-wal
+*.db-shm
+replica/server/data/
+# 容器/本机实际落库目录：里面有真实账号凭证，绝不能入库
+/replica/data/
+# 账号续期验证脚本的临时产物（旧版本会把真实 vsession 写在这里）
+tools/_refresh_result.json
+
+# --- 编辑器 / 系统 ---
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# --- 打包 / 证书（本地联调用）---
+*.jks
+*.keystore
+android/key.properties
+
+# --- 部署配置（含管理员密码等，不入库；模板见 replica/.env.example）---
+.env
+replica/.env
+
+# --- 打包产物（部署包由 deploy/make-package.py 生成）---
+/build/
+/replica/relay_agent/dist/
+/replica/relay_agent/build/
+/replica/relay_agent/.build-venv/
+/replica/relay_agent/*.spec
+/replica/relay_agent/config.json
+/replica/relay_agent/prebuilt/
+
+# --- PC 兼容版发布包（原 pc/）：已整体移出仓库，备份在 temp/backup/pc-package-backup.zip ---
+/pc/
+
+# --- 第三方二进制工具（rg.exe / baksmali.jar / smali.jar）：不随仓库分发，按需自备 ---
+/tools/rg/
+/tools/*.jar
+
+# --- tools/ 下的逆向 dump 一律不入库（脚本重新生成时请落到 temp/dumps/tools/）---
+/tools/phone_strings.txt
+/tools/classmap.json
+/tools/tvmanifest.xml
+/tools/_*.txt
+/tools/_*.json
+/tools/_*.html
+/tools/_*.log
+# 例外：7 个被验收脚本当作输入夹具的小文件，必须入库
+!/tools/_ckey_vectors.json
+!/tools/_endpoints.json
+!/tools/_qimei_resp_samples.json
+!/tools/_qimei_decrypted.json
+!/tools/_qimei_body_correct_0.txt
+!/tools/_sample_float_vinfo2.json
+!/tools/_sample_getinfo.json
+
+# --- 只读拉取密钥包（里面含 SSH 私钥，绝不能入库）---
+/_dist/
+
+# --- 含真实账号凭证的调试产物（vsession / QQ access_token / pay_token）---
+tools/_qq_code_result.json
+tools/_qq_skey.json
+tools/_qq_token.json
+tools/_qq_account.json
+tools/_account_profile.json
+tools/_profile_result.json
+tools/_fp.txt
+tools/_rs.txt
+tools/_tvsid.txt

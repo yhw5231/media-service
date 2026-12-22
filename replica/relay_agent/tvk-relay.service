@@ -1,0 +1,15 @@
+[Unit]
+Description=TVK upstream relay agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tvk-relay
+WorkingDirectory=/opt/tvk-relay
+ExecStart=/opt/tvk-relay/tvk-relay --config /opt/tvk-relay/config.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
