@@ -11,6 +11,7 @@ deploy/
 ├── deploy.sh       # 同上（Linux / macOS）
 ├── update.ps1      # 强制更新：fetch + reset → 记录回滚点 → 重建 → 健康检查 → 失败自动回滚
 ├── update.sh       # 同上（Linux / macOS）
+├── tmux.sh          # 可选：非 Docker Python 服务的 tmux 后台运行/管理（Linux / macOS）
 ├── make-package.py # 打部署包（跨平台正确的 zip：`/` 分隔、LF、可执行位）
 └── README.md       # 本文件
 ```
@@ -19,6 +20,10 @@ deploy/
 
 > Linux 上若 `./deploy.sh` 报 `Permission denied`（Windows 上提交的脚本没有可执行位），
 > 用 `bash deploy/deploy.sh` 或先 `chmod +x deploy/*.sh`。
+
+`tmux.sh` 只用于**不用 Docker 的裸 Python 运行方式**；它随完整仓库提供。Docker Compose 已经通过 `up -d`
+和 `restart: unless-stopped` 在后台运行，生产部署不需要再套 tmux；Windows 原生环境也不支持
+该脚本（WSL 属于 Linux 环境）。
 
 **部署形态**：单个应用容器，直接用自身端口对外（默认宿主机 `18710` → 容器 `18710`），
 不额外套 nginx。若前面已有宿主机 nginx / 云负载均衡，配 `TVK_TRUSTED_PROXIES` 即可还原真实 IP
@@ -33,6 +38,7 @@ deploy/
 | Docker | 20.10+，Docker Desktop 需已启动 |
 | Docker Compose | 2.20.0+（根目录入口使用 `include`；命令为 `docker compose`） |
 | git | 任意版本（更新用） |
+| tmux | 可选；仅裸 Python 运行方式需要（Ubuntu/Debian：`sudo apt-get install tmux`；macOS：`brew install tmux`） |
 | 端口 | 默认 **18710**（改 `.env` 的 `TVK_PORT` / `TVK_HOST_PORT`） |
 | 网络 | 首次构建需拉取 Python 依赖（镜像约 324 MB） |
 
@@ -91,7 +97,45 @@ Copy-Item replica\.env.example replica\.env      # 首次：改 TVK_PUBLIC_BASE 
 
 ---
 
-## 3. 更新（强制同步远程代码）
+## 3. tmux 后台运行（可选：非 Docker）
+
+如果服务器不使用 Docker、希望 SSH 断开后仍保留 Python 进程，可以用 `tmux.sh` 管理
+`replica/run.py`。先按根目录 README 的步骤创建 `replica/.venv` 并安装依赖；若有自定义配置，
+将 `replica/.env.example` 复制为 `replica/.env`。脚本会以安全的 `KEY=value` 方式读取 `.env`，
+不会执行配置文件中的命令，也不会把管理员密码写入 tmux 命令行。
+
+```bash
+# Ubuntu / Debian
+sudo apt-get install -y tmux
+
+# macOS
+brew install tmux
+
+# 在项目根目录执行；默认会话名为 media-service，默认日志为 replica/server.log
+bash deploy/tmux.sh start
+bash deploy/tmux.sh status
+bash deploy/tmux.sh logs -f
+
+# Ctrl-b d 脱离但不停止；也可以直接进入/退出会话
+bash deploy/tmux.sh attach
+
+# 重启或停止（不会删除 replica/data/）
+bash deploy/tmux.sh restart
+bash deploy/tmux.sh stop
+```
+
+常用覆盖项：`--session NAME`、`--env-file PATH`、`--python PATH`、`--log PATH`、
+`--wait SECONDS`、`--no-wait`、`--tail N`。也可设置 `TVK_TMUX_SESSION`、`TVK_TMUX_PYTHON`、
+`TVK_TMUX_LOG` 等同名环境变量。`start` 会拒绝在 `tvk-replica` Docker 容器仍运行时启动，
+以避免 18710 端口冲突；先执行 `docker compose down` 或停止容器，再选择一种运行方式。
+
+tmux 负责会话脱离 SSH、附着和日志查看，但**不负责开机启动、崩溃自动重启或进程守护**。
+需要这些能力时，生产环境请使用 Docker Compose；裸 Python 则应另行配置 systemd（Linux）
+或 launchd（macOS）。
+
+---
+
+## 4. 更新（强制同步远程代码）
 
 ```powershell
 cd D:\NET\ai\media-service
@@ -124,7 +168,7 @@ docker compose up -d --build
 
 ---
 
-## 4. 端口
+## 5. 端口
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
@@ -139,7 +183,7 @@ netstat -ano | findstr :18710
 
 ---
 
-## 5. 数据与备份
+## 6. 数据与备份
 
 * 数据在 `replica/data/`（挂载到容器 `/data`，SQLite `replica.db`），**重建/更新不丢**。
 * 备份（先停服保证一致）：
@@ -154,7 +198,7 @@ docker compose start tvk-replica
 
 ---
 
-## 6. 验证部署是否正常
+## 7. 验证部署是否正常
 
 ```powershell
 docker ps --filter name=tvk-replica                       # Up (healthy)
@@ -166,7 +210,7 @@ curl.exe http://127.0.0.1:18710/api/client-ip             # 直连模式 source=
 
 ---
 
-## 7. 常见问题
+## 8. 常见问题
 
 | 现象 | 处理 |
 |---|---|
@@ -181,7 +225,7 @@ curl.exe http://127.0.0.1:18710/api/client-ip             # 直连模式 source=
 
 ---
 
-## 8. 与 docs/ 的关系
+## 9. 与 docs/ 的关系
 
 * 上游代理：后台只需密钥，并分别提供 Windows x64 图形 EXE 包、Linux x64 独立程序包，均无需安装 Python，密钥已预填。程序文件随仓库和镜像分发。Windows 支持开机登录自动运行及自动连接。已有 HTTPS 反代需新增 `/upstream-relay` → 18711。详细配置见 [docs/56](../docs/56_上游代理策略与专属云电脑转发.md)；部署压缩包内附 `upstream-relay.md` 和 `nginx-upstream-relay.conf`。
 
