@@ -241,6 +241,11 @@ async def _live_parse(
         "qimei": identity.get("qimei36") or acc2.get("qimei") or "",
         "vusession": acc2.get("vusession") or acc2.get("access_token") or "",
         "vuserid": acc2.get("vuserid") or acc2.get("uin") or "",
+        # 4K/SVIP 判定：上游按账号真实等级与设备型号裁剪 fl.fi（docs/50）。
+        "vip_type": acc2.get("vip_type") or 0,
+        "is_vip": acc2.get("is_vip") or 0,
+        "device_model": acc2.get("device_model") or "",
+        "devid": acc2.get("devid") or "",
     }
     upstream_guid = identity.get("guid") or None
 

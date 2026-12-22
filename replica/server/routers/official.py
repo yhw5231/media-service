@@ -34,7 +34,7 @@ from urllib.parse import parse_qs, urlsplit
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from .. import cache
+from .. import cache, quality
 from ..config import DEFINITIONS, STREAM_URL_TTL
 from ..gateway import call_vinfo
 from .play import _emit, _params
@@ -92,11 +92,25 @@ def _defn_from_filename(fn: str) -> str:
 
 
 def _defn_of(p: dict[str, Any]) -> str:
-    """从官方请求里取清晰度：手机/TV 用 `defn`，TV getvbkey 用 `format`，TV 注入层用 `definition`。"""
+    """从官方请求里取清晰度：手机/TV 用 `defn`，TV getvbkey 用 `format`，TV 注入层用 `definition`。
+
+    官方客户端可能传档位名（`uhd`/`suhd`）、别名（`4K`/`2160p`/`1080p`）或数字
+    defnid（`10220`）。历史实现只认 DEFINITIONS 里的精确名字，其余一律落回
+    DEFAULT_DEFN（shd）——请求 4K 会被悄悄改成 720P，必须统一规范化。
+    """
     for key in ("defn", "definition", "defnname"):
-        value = str(p.get(key) or "").strip()
-        if value in DEFINITIONS:
-            return value
+        raw = str(p.get(key) or "").strip()
+        if not raw:
+            continue
+        by_id = _defn_from_format(raw)
+        if by_id:
+            return by_id
+        try:
+            cleaned = quality.clean(raw, allow_dynamic=False)
+        except quality.DefnError:
+            cleaned = ""
+        if cleaned in DEFINITIONS:
+            return cleaned
     by_format = _defn_from_format(p.get("format"))
     if by_format:
         return by_format
@@ -171,6 +185,28 @@ def _from_gateway(vid: str, defn: str, payload: dict[str, Any]) -> tuple[bool, d
     base = _base_and_fn(playurl, fn)
     ok = payload.get("code") == 0 and bool(playurl)
     ladder = data.get("defn_list") or []
+    # 官方客户端的清晰度面板来自 `fl.fi`。只回声明档时，普通 VIP 视角永远看不到
+    # SVIP 4K 两档，面板就"缺档"。这里把完整 7 档也补进 fl.fi：未声明的档
+    # 保留为 sb=0 / lmt=1（锁定、不可下发），客户端可展示但不会误以为可播；
+    # 真正探测/取流成功的档由 data.all_defns 的 available/url 决定。
+    rows: list[dict[str, Any]] = []
+    seen_rows: set[str] = set()
+    for tier in ladder:
+        row = _tier_row(tier)
+        name = str(row.get("name") or "")
+        if name and name not in seen_rows:
+            seen_rows.add(name)
+            rows.append(row)
+    for tier in data.get("all_defns") or []:
+        name = str(tier.get("defn") or "")
+        if not name or name in seen_rows:
+            continue
+        row = _tier_row(tier)
+        if tier.get("available") is not True:
+            row["sb"] = 0
+            row["lmt"] = 1
+        seen_rows.add(name)
+        rows.append(row)
     vi = {
         "vid": vid,
         "ti": str(data.get("title") or ""),
@@ -200,7 +236,7 @@ def _from_gateway(vid: str, defn: str, payload: dict[str, Any]) -> tuple[bool, d
         "td": vi["td"],
         "preview": vi["preview"],
         "vl": {"cnt": 1 if ok else 0, "vi": [vi] if ok else []},
-        "fl": {"cnt": len(ladder), "fi": [_tier_row(t) for t in ladder]},
+        "fl": {"cnt": len(rows), "fi": rows},
         # true = 这次直接用的解析缓存（没打上游取流）
         "cached": bool(payload.get("cached")),
     }

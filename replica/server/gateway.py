@@ -424,6 +424,11 @@ async def _live_getinfo(account: dict, vid: str, defn: str) -> tuple[int, str, i
         "qimei": account.get("qimei") or "",
         "vusession": account.get("access_token") or "",
         "vuserid": account.get("vuserid") or "",
+        # 4K 档需要按账号真实等级上报 viptype，并带上账号自己的设备型号。
+        "vip_type": account.get("vip_type") or 0,
+        "is_vip": account.get("is_vip") or 0,
+        "device_model": account.get("device_model") or "",
+        "devid": account.get("devid") or "",
     }
     res = await getvinfo_phone(
         vid, defn, account=acc,
@@ -836,6 +841,27 @@ async def call_vinfo(
 
     data = result.get("data")
     served = (data or {}).get("served_defn") or (data or {}).get("defn") or ""
+
+    # 原始请求档的降级说明：主循环最后选中的是"实际服务档"那一次尝试，
+    # 它内部的 quality_note 是按实际档（如 fhd）生成的，等于没有说明。
+    # 这里按**用户请求的档**重算一次，保证请求 4K 却拿到 1080P 时响应里
+    # 明确写出原因（而不是空字符串让客户端误以为没有降级）。
+    if isinstance(data, dict) and served and served != defn:
+        from . import quality_ladder as _ql_note
+
+        _note_tiers = list(declared.values()) or (data.get("defn_list") or [])
+        _note_facts = _ql_note.summarize(_note_tiers, requested=defn, served=served)
+        _note = str(_note_facts.get("quality_note") or "")
+        if quality.defn_level(defn) >= 2 and "SVIP" not in _note:
+            _note = (_note + "；" if _note else "") + (
+                f"{defn} 属于 SVIP 4K 档：需要账号池中有效的 SVIP 账号"
+                "登录态具备 4K 权益，且该片源提供 4K"
+            )
+        if _note:
+            data["quality_note"] = _note
+        data["requested_defn"] = str(defn)
+        data["quality_fallback"] = True
+        result["quality_note"] = data.get("quality_note", "")
     echo = {"requested_defn": str(defn),
             "quality_fallback": bool(served and served != candidates[0]),
             "attempted_defns": [a["defn"] for a in quality_attempts]}
@@ -868,6 +894,12 @@ async def call_vinfo(
         attempted = {a["defn"] for a in quality_attempts}
         remaining = [d for d in sorted(declared, key=lambda x: quality.tier_rank(x, declared[x]))
                      if d not in attempted]
+        # 上游 fl.fi 会按登录态裁剪（普通 VIP 号看不到 SVIP 的 4K 档）。全量探测时
+        # 对未声明的付费档（fhd/hdr10/uhd/suhd）也各试一次：拿得到就是真 4K，
+        # 拿不到就如实记录降级/无权限原因，而不是因为"没声明"直接当成不存在。
+        for d in quality.DEFN_ORDER:
+            if d not in declared and d not in attempted and quality.defn_level(d) >= 1:
+                remaining.append(d)
         extra: dict[str, dict[str, Any]] = {}
         for d in remaining:
             r = await _call_vinfo_once(
@@ -898,6 +930,14 @@ async def call_vinfo(
             tier["available"] = e["available"]
             if e["reason"]:
                 tier.setdefault("reason", e["reason"])
+        # 全量探测可能真的拿到了 4K：同步刷新 4K 事实字段，供客户端/排障直接读取。
+        _all = data.get("all_defns") or []
+        _four_k = [t.get("defn") for t in _all if t.get("is_4k")]
+        _avail_4k = [t.get("defn") for t in _all if t.get("is_4k") and t.get("available") is True]
+        data["four_k_defns"] = _four_k
+        data["available_4k"] = _avail_4k
+        data["svip_required"] = [d for d in _four_k if d not in _avail_4k]
+        data["has_4k"] = bool(_avail_4k)
         trace["probe_all"] = [{"defn": d, **v} for d, v in extra.items()]
     return result
 
@@ -1050,12 +1090,17 @@ async def _call_vinfo_once(
     if not force:
         hit = cache.get("gateway", vid, defn)
         if hit and isinstance(hit.get("data"), dict):
-            return _cached_gateway_result(
-                vid=vid, defn=defn, cid=cid, dec=dec, hit=hit, rid=rid,
-                started=started, client_type=client_type, client_dev=client_dev,
-                api_key_id=api_key_id, app_user_id=app_user_id,
-                device_id=device_id, ip=ip,
-            )
+            # 缓存键必须是实际下发档。旧版本/异常写入可能把降档结果存在请求档名下
+            # （键 uhd、内容却是 fhd），命中后会让 4K 请求永远拿到 1080P。
+            # 这类记录不再复用，交给下面的实时取流按实际档位重写缓存。
+            cached_served = str(hit["data"].get("served_defn") or hit["data"].get("defn") or "")
+            if not cached_served or cached_served == defn:
+                return _cached_gateway_result(
+                    vid=vid, defn=defn, cid=cid, dec=dec, hit=hit, rid=rid,
+                    started=started, client_type=client_type, client_dev=client_dev,
+                    api_key_id=api_key_id, app_user_id=app_user_id,
+                    device_id=device_id, ip=ip,
+                )
 
     need_level = dec["required_level"]
     # 手机端的会员内容全长与会员清晰度是两种权限：低档全长可用普通账号，
@@ -1066,7 +1111,11 @@ async def _call_vinfo_once(
         acc = accounts.select(need_level=need_level, strategy=strategy, exclude=exclude,
                               proxy_only=not _phone_path or defn_level(defn) > 0)
         if not acc:
-            last_error = "网关暂不可用"
+            # 区分"池里没有可用账号"和"没有对应等级账号"：4K 请求若池里没有
+            # SVIP 号，不能悄悄降级成 VIP 号还让调用方以为拿的是 4K。
+            tier_label = "SVIP" if need_level >= 2 else ("VIP" if need_level >= 1 else "")
+            last_error = (f"账号池没有可用的 {tier_label} 账号，无法取得 {defn} 清晰度"
+                          if tier_label else "网关暂不可用")
             break
         exclude.add(acc["id"])
         acc2, token_state = accounts.ensure_token(acc)

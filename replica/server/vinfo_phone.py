@@ -425,6 +425,15 @@ async def getvinfo_phone(
         merged.setdefault("abuserid", acc_qimei)
     if (account or {}).get("device_model"):
         merged.setdefault("devicemodel", str(account["device_model"]))
+    # 官方客户端按本机会员状态上报 viptype（NONE=0 / VIP=1 / VVIP=3）。
+    # 历史实现写死 0；普通会员取流不受影响，但 SVIP 的 4K 档需要如实上报，
+    # 否则上游可能按非会员/普通会员裁剪 fl.fi（docs/50、docs/23）。
+    try:
+        _vip_type = int(_field(account, "vip_type") or 0)
+        _is_vip = int(_field(account, "is_vip") or 0)
+    except (TypeError, ValueError):
+        _vip_type, _is_vip = 0, 0
+    merged.setdefault("viptype", "3" if _vip_type >= 2 else ("1" if _vip_type == 1 or _is_vip == 1 else "0"))
     # dsextinfo（= TPDataTransportMgr.getGlobalAccessibleNativeInfo(11)）：
     # 真实值是播放器进程内的 P2P/下载策略运行时状态，我们拿不到（见 docs/28）。
     # 实测该参数对 s/em/br/fl 无影响，所以**默认不发送**；
@@ -437,10 +446,6 @@ async def getvinfo_phone(
             merged.setdefault("dsextinfo", _dsext)
     except Exception:
         pass
-    params = build_params(vid, defn, platform=platform, sdtfrom=sdtfrom,
-                          app_ver=app_ver, guid=guid, encrypt_ver=encrypt_ver,
-                          ckey=ckey, extra=merged or None)
-
     headers = {
         "User-Agent": UA_APP,
         "Accept-Encoding": "gzip",
@@ -451,33 +456,117 @@ async def getvinfo_phone(
     if cookie:
         headers["Cookie"] = cookie
 
-    # 官方就是 POST + form-urlencoded body（不是 query！）
-    async with upstream.async_client(timeout=timeout, follow_redirects=True) as client:
-        resp = await client.post(HOST, data=params, headers=headers)
+    async def send(overrides: dict[str, str] | None = None) -> dict[str, Any]:
+        """按给定参数发一次上游 getvinfo，并归一化成 out 结构。"""
+        effective = dict(merged)
+        if overrides:
+            effective.update(overrides)
+        params = build_params(vid, defn, platform=platform, sdtfrom=sdtfrom,
+                              app_ver=app_ver, guid=guid, encrypt_ver=encrypt_ver,
+                              ckey=ckey, extra=effective or None)
+        # 官方就是 POST + form-urlencoded body（不是 query！）
+        async with upstream.async_client(timeout=timeout, follow_redirects=True) as client:
+            resp = await client.post(HOST, data=params, headers=headers)
+        raw = _unwrap(resp.text)
+        out = {
+            "s": raw.get("s"),
+            "em": raw.get("em"),
+            "exem": raw.get("exem"),
+            "msg": raw.get("msg"),
+            "code": raw.get("code"),
+            "items": _items(raw),
+            "defn_list": _defn_list(raw),
+            "hint": _hint(raw.get("em"), raw.get("exem")),
+            "raw": raw,
+            "request": {
+                "url": HOST, "method": "POST",
+                "params": {k: v for k, v in params.items() if k != "cKey"},
+                "ckey_len": len(ckey or ""),
+                "headers": {k: v for k, v in headers.items() if k != "Cookie"},
+                "has_cookie": bool(cookie),
+            },
+            "http_status": resp.status_code,
+        }
+        if raw_response:
+            out["raw_text"] = resp.text
+        return out
 
-    raw = _unwrap(resp.text)
-    out = {
-        "s": raw.get("s"),
-        "em": raw.get("em"),
-        "exem": raw.get("exem"),
-        "msg": raw.get("msg"),
-        "code": raw.get("code"),
-        "items": _items(raw),
-        "defn_list": _defn_list(raw),
-        "hint": _hint(raw.get("em"), raw.get("exem")),
-        "raw": raw,
-        "request": {
-            "url": HOST, "method": "POST",
-            "params": {k: v for k, v in params.items() if k != "cKey"},
-            "ckey_len": len(ckey or ""),
-            "headers": {k: v for k, v in headers.items() if k != "Cookie"},
-            "has_cookie": bool(cookie),
-        },
-        "http_status": resp.status_code,
-    }
-    if raw_response:
-        out["raw_text"] = resp.text
+    out = await send()
+
+    # ── 4K 档专项：上游对 SVIP 4K 还会看客户端的屏幕/能力上报 ──
+    # 历史实现固定 screeninfo=1080*1920、viptype=0，等于告诉上游"这是 1080P 设备"，
+    # 即使账号是 SVIP，fl.fi 也只回 hd/shd/fhd。这里仅对 uhd/suhd 请求做有限次
+    # 能力补报；只有真正拿到与请求档一致的直链才采用，否则保留首次响应，
+    # 不改变普通清晰度请求的请求形态，也绝不把低档直链冒充 4K。
+    if (defn in ("uhd", "suhd") and str(platform) == "10303"
+            and not _exact_defn(out, defn)):
+        variants = _four_k_variants(merged, account)
+        attempted: list[dict[str, Any]] = []
+        for variant in variants:
+            try:
+                candidate = await send(variant)
+            except Exception as exc:  # noqa: BLE001
+                attempted.append({"variant": variant, "error": type(exc).__name__})
+                continue
+            attempted.append({
+                "variant": variant,
+                "s": candidate.get("s"),
+                "em": candidate.get("em"),
+                "items": [it.get("defn") for it in candidate.get("items") or []],
+                "defn_list": [t.get("defn") for t in candidate.get("defn_list") or []],
+            })
+            if _exact_defn(candidate, defn):
+                candidate["four_k_upgrade"] = {
+                    "variant": variant, "attempted": attempted,
+                }
+                return candidate
+        out["four_k_attempted"] = attempted
     return out
+
+
+def _exact_defn(res: dict[str, Any], defn: str) -> bool:
+    """本次响应是否真的下发了请求档（且带直链）。"""
+    if str(res.get("s")) != "o":
+        return False
+    for item in res.get("items") or []:
+        if str(item.get("defn") or "").lower() == defn and item.get("playurl"):
+            return True
+    return False
+
+
+def _four_k_variants(base: dict[str, str], account: Any) -> list[dict[str, str]]:
+    """SVIP 4K 能力补报矩阵（按侵入性从小到大）。
+
+    只覆盖设备能力/会员上报字段；Cookie、guid、cKey、qimei 保持不变。
+    可用 TVK_4K_VARIANTS=0 关闭。每个变体都只在首次 4K 请求被降档时尝试，
+    且仅采用与请求档完全一致的结果。
+    """
+    import os as _os
+
+    if _os.getenv("TVK_4K_VARIANTS", "1").strip().lower() in {"0", "false", "off", "no"}:
+        return []
+    # 只有账号本身被判定为 SVIP 时才做能力补报；普通 VIP 请求 4K 属于无权限，
+    # 不应伪装成 SVIP 去试探。
+    try:
+        if int(_field(account, "vip_type") or 0) < 2:
+            return []
+    except (TypeError, ValueError):
+        return []
+    variants: list[dict[str, str]] = []
+
+    def add(values: dict[str, str]) -> None:
+        if values not in variants and any(values.get(k) != base.get(k) for k in values):
+            variants.append(values)
+
+    vip = {"viptype": "3"}
+    add({**vip, "screeninfo": "1440*3200"})
+    add({**vip, "screeninfo": "2160*3840", "hdr10enh": "1"})
+    add({**vip, "screeninfo": "2160*3840", "hdr10enh": "1", "4k_flag": "1", "drm": "1",
+         "charge": "1"})
+    # 部分 4K/HDR 档会按设备型号能力裁剪；最后再用一组 4K 能力设备指纹试一次。
+    add({**vip, "screeninfo": "1440*3120", "hdr10enh": "1", "4k_flag": "1", "drm": "1",
+         "charge": "1", "devicemodel": "SM-S9280", "osver": "14", "manufacturer": "samsung"})
+    return variants[:4]
 
 
 async def ckey_oracle(
