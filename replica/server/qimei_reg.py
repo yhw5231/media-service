@@ -22,8 +22,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import struct
-import subprocess
 import sys
 
 APP_KEY = os.environ.get("QIMEI_APP_KEY", "00000VAFHI3U915P")
@@ -35,23 +33,8 @@ OLA_URL = "https://snowflake.qq.com/ola/v2"
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
-try:  # 作为包导入：server.qimei_reg
-    from . import native_archive as _na
-except ImportError:  # 作为顶层模块导入（python -m server.qimei_reg 之外的用法）
-    import native_archive as _na  # type: ignore[no-redef]
-
-#: `.so` 已移出仓库、归档在 temp/native/（纯 Python 是默认实现）
-_SO_CANDIDATES = (
-    os.path.join(_HERE, "native", "libqimei.so"),
-    _na.archive("server", "native", "libqimei.so"),
-    _na.legacy("_so", "lib", "arm64-v8a", "libqimei.so"),
-)
-SO_PATH = (os.environ.get("TV_QIMEI_SO")
-           or _na.first_existing(_SO_CANDIDATES)
-           or _SO_CANDIDATES[0])
-REG_PATH = os.path.join(_HERE, "native", "_qimei_registry.json")
-
 REG_TIMEOUT = float(os.environ.get("TVK_QIMEI_TIMEOUT", "90"))
+
 
 #: 最近一次各环节实际用的后端（"python" / "native"），供 /admin/api/overview 回显
 _LAST_BACKEND: dict[str, str] = {"envelope": "", "decrypt": ""}
@@ -60,61 +43,6 @@ _LAST_BACKEND: dict[str, str] = {"envelope": "", "decrypt": ""}
 # ---------------------------------------------------------------------------
 # 一、信封生成（必须在独立进程里跑 Unicorn）
 # ---------------------------------------------------------------------------
-def _build_envelope_inprocess() -> str:
-    """在当前进程里跑 native U.r(Z=1) 拿信封。**仅供子进程入口调用。**"""
-    sys.path.insert(0, os.path.dirname(_HERE))
-    os.environ.setdefault("TV_QIMEI_SO", SO_PATH)
-    os.environ.setdefault("TV_QIMEI_PROPS", "1")   # 让 __system_property_get 生效
-    os.environ.setdefault("TV_QIMEI_SDK", str(SDK_INT))
-
-    from server import ckey_native as _cn
-    from server import ckey_qimei as q
-
-    captured: list[str] = []
-
-    @_cn._handler("NewStringUTF")
-    def _nsu(e, uc):
-        s = e.read_cstr(q._x(e, 1))
-        if s.startswith("{") and '"cpt"' in s:
-            captured.append(s)
-        q._ret(e, e.new_jstring(s, maxlen=max(1024, len(s.encode()) + 1)))
-
-    e = q._engine()
-    errno = e.tmp(16)
-    _cn._HANDLERS["__errno"] = lambda e_, uc: q._ret(e_, errno)
-    q._jni_onload(e)
-    q._flush_threads(e)
-
-    nat = q.registered_natives()["com/tencent/qimei/uin/U"]
-    ctx = e.new_obj("android/content/Context", kind="app")
-    registry = (open(REG_PATH, encoding="utf-8").read().strip()
-                if os.path.exists(REG_PATH) else "[]")
-    e.call(nat["n2"], [e.env, 0, ctx, e.new_jstring(APP_KEY),
-                       e.new_jstring(registry), 1])
-    q._flush_threads(e)
-
-    # UserInfo：ax/b.b() 返回长度 15 的纯 value 数组（下标 = UserInfoType 序号）
-    vals = {0: APP_KEY, 1: "1", 2: "8.1.3.171", 3: "8.1.3.171", 6: "13",
-            9: "Pixel", 10: "1", 12: "0", 14: "0"}
-    texts = [vals.get(i, "") for i in range(15)]
-    n = len(texts)
-    arr = e.alloc(8 + 8 * n)
-    e.uc.mem_write(arr, struct.pack("<i", n) + b"\x00\x00\x00\x00")
-    for i, t in enumerate(texts):
-        e.wr64(arr + 8 + 8 * i, e.new_jstring(t))
-
-    e.call(nat["r"], [e.env, 0, 1, SDK_INT, CMD_REGISTER,
-                      e.new_jstring('{"1":"","2":"33"}'), MAX_BODY, arr,
-                      e.new_jstring("")])
-    q._flush_threads(e)
-
-    if captured:
-        return captured[-1]
-    rv = e.reg(e._R.UC_ARM64_REG_X0)
-    body = e.read_cstr(rv) if rv else ""
-    if body.startswith("{") and '"cpt"' in body:
-        return body
-    raise RuntimeError("native 未产出信封（返回 %r）" % (body[:120],))
 
 
 def _pure_envelope(dev: dict | None = None) -> str:
@@ -137,50 +65,20 @@ def _pure_envelope(dev: dict | None = None) -> str:
 
 
 def build_envelope(dev: dict | None = None) -> str:
-    """生成注册信封。
-
-    默认走**纯 Python**（`qimei_pure` + `frozen_parts()`，实测服务端 `code:0`）；
-    失败才回退 native（并记录 backend），`TVK_QIMEI_IMPL=native` 可强制 native。
-    """
-    impl = (os.environ.get("TVK_QIMEI_IMPL") or "python").strip().lower()
-    if impl in ("python", "py", "pure", "auto", ""):
-        try:
-            body = _pure_envelope(dev)
-            if body.startswith("{") and '"cpt"' in body:
-                _LAST_BACKEND["envelope"] = "python"
-                return body
-        except Exception as exc:  # noqa: BLE001
-            _LAST_BACKEND["envelope"] = f"python-failed: {exc!r}"[:120]
-            if impl not in ("auto", "python", "py", "pure", ""):
-                raise
-    return _native_envelope()
-
-
-def _native_envelope() -> str:
-    """在子进程里生成信封（隔离 Unicorn 对全局 handler 的污染）。"""
-    env = dict(os.environ)
-    env["TV_QIMEI_SO"] = SO_PATH
-    env["TV_QIMEI_PROPS"] = "1"
-    env["TV_QIMEI_SDK"] = str(SDK_INT)
-    env["PYTHONIOENCODING"] = "utf-8"
-    proc = subprocess.run(
-        [sys.executable, "-m", "server.qimei_reg", "--envelope"],
-        cwd=os.path.dirname(_HERE), env=env,
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-        timeout=REG_TIMEOUT)
-    out = (proc.stdout or "").strip()
-    for line in reversed(out.split("\n")):
-        line = line.strip()
-        if line.startswith("{") and '"cpt"' in line:
-            _LAST_BACKEND["envelope"] = "native"
-            return line
-    raise RuntimeError(
-        "生成信封失败: rc=%s stdout=%r stderr=%r"
-        % (proc.returncode, out[-300:], (proc.stderr or "")[-300:]))
+    """Generate the registration envelope using pure Python only."""
+    try:
+        body = _pure_envelope(dev)
+        if body.startswith("{") and '"cpt"' in body:
+            _LAST_BACKEND["envelope"] = "python"
+            return body
+    except Exception as exc:  # noqa: BLE001
+        _LAST_BACKEND["envelope"] = f"python-failed: {exc!r}"[:120]
+        raise
+    raise RuntimeError("纯 Python 信封格式无效")
 
 
 def backends() -> dict[str, str]:
-    """最近一次注册/解密各环节用的后端；`envelope` 目前仍是 native（见 docs/40 §5）。"""
+    """最近一次注册/解密各环节用的后端；`envelope` 与 `decrypt` 均为纯 Python。"""
     out = dict(_LAST_BACKEND)
     try:
         from . import qimei_pure
@@ -195,66 +93,18 @@ def backends() -> dict[str, str]:
 # ---------------------------------------------------------------------------
 # 二、解密（也在子进程里做，避免污染）
 # ---------------------------------------------------------------------------
-def _decrypt_inprocess(data: bytes) -> bytes | None:
-    sys.path.insert(0, os.path.dirname(_HERE))
-    os.environ.setdefault("TV_QIMEI_SO", SO_PATH)
-    from server import ckey_qimei as q
-
-    e = q._engine()
-    addr = q.registered_natives()["com/tencent/qimei/uin/U"]["a"]
-    cls = e.new_class("com/tencent/qimei/uin/U")
-    k = e.new_byte_array(list(ZERO_KEY))
-    d = e.new_byte_array(list(data))
-    e.call(addr, [e.env, cls, 2, k, k, d])
-    ptr = e.reg(e._R.UC_ARM64_REG_X0)
-    if not ptr:
-        return None
-    n = struct.unpack("<i", e.read_bytes(ptr, 4))[0]
-    if not (0 < n <= 1 << 20):
-        return None
-    return bytes(e.read_bytes(ptr + 4, n))
 
 
 def decrypt_response(data: bytes) -> bytes | None:
-    """解密 ola 响应 `data`。
-
-    默认走**纯 Python**（`qimei_pure`，AES-128-CBC + 全零 key，与 native 逐字节一致）；
-    `TVK_QIMEI_IMPL=native` 时才走 Unicorn；`auto` 为先纯 Python、失败再 native。
-    """
-    impl = (os.environ.get("TVK_QIMEI_IMPL") or "python").strip().lower()
-    if impl in ("python", "py", "pure", "auto", ""):
-        try:
-            from . import qimei_pure
-
-            plain = qimei_pure.decrypt_response_raw(data)
-            if plain:
-                _LAST_BACKEND["decrypt"] = "python"
-                return plain
-        except Exception as exc:  # noqa: BLE001
-            _LAST_BACKEND["decrypt"] = f"python-failed: {exc!r}"[:120]
-            if impl != "auto":
-                return None
-    return _decrypt_native(data)
-
-
-def _decrypt_native(data: bytes) -> bytes | None:
-    env = dict(os.environ)
-    env["TV_QIMEI_SO"] = SO_PATH
-    env["PYTHONIOENCODING"] = "utf-8"
-    proc = subprocess.run(
-        [sys.executable, "-m", "server.qimei_reg", "--decrypt", data.hex()],
-        cwd=os.path.dirname(_HERE), env=env,
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-        timeout=REG_TIMEOUT)
-    out = (proc.stdout or "").strip()
-    for line in reversed(out.split("\n")):
-        line = line.strip()
-        if line.startswith("PLAIN "):
-            try:
-                _LAST_BACKEND["decrypt"] = "native"
-                return bytes.fromhex(line[6:])
-            except ValueError:
-                return None
+    """Decrypt an OLA response using pure Python only."""
+    try:
+        from . import qimei_pure
+        plain = qimei_pure.decrypt_response_raw(data)
+        if plain:
+            _LAST_BACKEND["decrypt"] = "python"
+            return plain
+    except Exception as exc:  # noqa: BLE001
+        _LAST_BACKEND["decrypt"] = f"python-failed: {exc!r}"[:120]
     return None
 
 
@@ -280,24 +130,6 @@ def _pb_fields(buf: bytes) -> dict[int, bytes | int]:
             key, i = rv(buf, i)
         except Exception:
             break
-        fno, wt = key >> 3, key & 7
-        if wt == 0:
-            out[fno], i = rv(buf, i)
-        elif wt == 2:
-            ln, i = rv(buf, i)
-            out[fno] = buf[i:i + ln]
-            i += ln
-        else:
-            break
-    return out
-
-
-def parse_qimei(plain: bytes) -> dict:
-    f = _pb_fields(plain)
-    hex36 = [v.decode("utf-8", "replace") for v in f.values()
-             if isinstance(v, bytes)
-             and len(v) == 36
-             and all(c in b"0123456789abcdef" for c in v)]
     q36 = hex36[0] if hex36 else ""
     return {"qimei36": q36, "qimei16": (q36[:16] or "").rjust(16, "0") if q36 else "",
             "fields": {str(k): (v.decode("utf-8", "replace")
@@ -308,6 +140,31 @@ def parse_qimei(plain: bytes) -> dict:
 # ---------------------------------------------------------------------------
 # 四、对外入口
 # ---------------------------------------------------------------------------
+def parse_qimei(plain: bytes) -> dict:
+    """Parse protobuf QIMEI response using pure Python only."""
+    try:
+        from . import qimei_pure
+        parsed = qimei_pure.parse_qimei(plain)
+        if isinstance(parsed, dict):
+            return parsed
+    except Exception:  # noqa: BLE001
+        pass
+    fields = _pb_fields(plain)
+    hex36 = []
+    for value in fields.values():
+        if isinstance(value, bytes):
+            try:
+                text = value.decode("ascii")
+            except UnicodeDecodeError:
+                continue
+            if len(text) == 36 and all(c in "0123456789abcdefABCDEF" for c in text):
+                hex36.append(text.lower())
+    q36 = hex36[0] if hex36 else ""
+    return {"qimei36": q36,
+            "qimei16": (q36[:16] or "").rjust(16, "0") if q36 else "",
+            "fields": {str(k): (v.decode("utf-8", "replace") if isinstance(v, bytes) else v) for k, v in fields.items()}}
+
+
 def register(timeout: float = 20.0) -> dict:
     """注册一个新 QIMEI，返回 {ok, qimei36, qimei16, ...}。"""
     if __package__:

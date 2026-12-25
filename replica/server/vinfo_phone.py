@@ -30,10 +30,10 @@ import httpx
 
 from . import settings_service, upstream
 
-try:  # 包内导入（`from server import vinfo_phone`）；仅 `ckey_oracle()` 用，且是**惰性**的
-    from . import ckey_native as _ck
-except ImportError:  # 直接当脚本/加入 sys.path 后导入
-    import ckey_native as _ck  # type: ignore
+try:
+    from . import ckey as _ck
+except ImportError:
+    import ckey as _ck  # type: ignore
 
 # 说明（docs/40 §5.3）：默认路径不再依赖上面的 native 模块——
 # `_ckey_for()` 走 `server.ckey` 门面（纯 Python）。这里保留 `_ck` 只是为了

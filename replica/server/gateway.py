@@ -204,7 +204,6 @@ def request_id() -> str:
     return "rq_" + secrets.token_hex(8)
 
 
-CKEY_MODE = os.getenv("TVK_CKEY_MODE", "auto")  # auto | native | replica
 LAST_CKEY_MODE = "replica"
 #: 手机端平台号 / sdtfrom：唯二能拿到 `s=o em=0` 的组合（实测，见 docs/18 §4、docs/47）。
 #: 从 config 统一取，避免这里与 config 各写一份；可用 TVK_PHONE_PLATFORM 覆盖。
@@ -298,7 +297,7 @@ def _ckey_for(account: dict, vid: str = "", identity: dict | None = None) -> str
 
     默认走**纯 Python**（`server.ckey_pure`：TEA-16 轮 + 自定义 base64url，与本仓库
     验证过的 native 逐字节一致；见 `tools/verify_ckey_pure.py`）。
-    `TVK_CKEY_IMPL` / `TVK_CKEY_MODE` 可切到 `native`（Unicorn 模拟 .so）或 `replica`。
+    cKey 始终由纯 Python 算法生成；生成失败时才使用本地 replica 兼容回退。
     """
     global LAST_CKEY_MODE
     identity = identity or {}

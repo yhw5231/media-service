@@ -1,21 +1,9 @@
-"""cKey 生成的**唯一对外入口**：默认走纯 Python 算法，native(.so) 仅作对照。
+"""cKey generation facade. This Python repository uses pure Python only.
 
-设计（本轮改造，见 docs/40 §5）：
-
-    TVK_CKEY_IMPL = python    # 默认：纯 Python（无 unicorn / 无 .so）
-                  = native    # 仅作对照：Unicorn 指令级模拟 libckeygenerator/libqimei
-
-对外只暴露 intent 级接口，调用方不需要知道底下是哪条腿：
-
-    make_ckey(guid, vid, platform, *, ts=None, encrypt_ver, qimei) -> str
-    make_ckey_phone(...) / make_ckey_tv(...)    # 同 ckey_native 的信号
-    info()   -> {"impl": ..., "mode": "python|native", "backend": ...}
-
-为什么要有这层：
-  * `ckey_native` / `ckey_qimei` 导入较重（Unicorn、几 MB .so），默认路径不该碰；
-  * 纯 Python 实现与 native 实现**同名同签名**，这一层负责挑选与降级；
-  * 验收脚本（`tools/verify_ckey_pure.py`）会断言默认路径**没有**加载 unicorn/.so。
+No environment variable selects another backend and no native library,
+Unicorn emulator or subprocess is loaded by this module.
 """
+
 from __future__ import annotations
 
 import os
@@ -23,27 +11,17 @@ from typing import Any
 
 from .config import CKEY_VERSION, PLATFORM_ANDROID
 
-ENV_KEY = "TVK_CKEY_IMPL"
-#: 兼容旧开关：`TVK_CKEY_MODE=auto|native`（新值 `python` 也认）
-ENV_KEY_LEGACY = "TVK_CKEY_MODE"
 
 #: 最近一次实际使用的后端（"python" / "native"），供日志与网关回显
 LAST_BACKEND = ""
 
 
 def impl() -> str:
-    raw = (os.getenv(ENV_KEY) or os.getenv(ENV_KEY_LEGACY) or "python").strip().lower()
-    if raw in ("py", "pure", "python", ""):
-        return "python"
-    if raw in ("native", "so", "unicorn"):
-        return "native"
-    if raw == "auto":
-        return "auto"
+    """Always pure Python; backend-selection environment variables are ignored."""
     return "python"
 
 
 def available() -> bool:
-    """有任一可用实现即为 True（默认纯 Python 恒可用）。"""
     return True
 
 
@@ -61,72 +39,38 @@ def _pure():
     return ckey_pure
 
 
-def _native():
-    from . import ckey_native
-
-    return ckey_native
 
 
 def make_ckey_phone(guid: str, vid: str = "", platform: str = PLATFORM_ANDROID,
                     ts: int | None = None, encrypt_ver: str = "5.1",
                     uin: str = "", **kw: Any) -> str:
-    """手机端 cKey（`cKey` 参数）。默认纯 Python。"""
+    """Generate a phone cKey using pure Python only."""
     global LAST_BACKEND
-    want = impl()
-    errs: list[str] = []
-    order = ["python"] if want == "python" else (
-        ["native"] if want == "native" else ["python", "native"])
-    for backend in order:
-        try:
-            if backend == "python":
-                key = _pure().make_ckey_phone(guid, vid, platform, ts=ts,
-                                              encrypt_ver=encrypt_ver, **kw)
-            elif backend == "native":
-                nat = _native()
-                fn = getattr(nat, "make_ckey_phone", None) or getattr(nat, "make_ckey")
-                try:
-                    key = fn(guid, vid, platform, ts)
-                except TypeError:
-                    key = fn(guid, vid, platform)
-        except Exception as e:  # noqa: BLE001
-            errs.append(f"{backend}: {e!r}")
-            continue
-        if key:
-            LAST_BACKEND = backend
-            return key
-        errs.append(f"{backend}: 空结果")
-    raise RuntimeError("cKey 生成失败：" + "；".join(errs))
+    try:
+        key = _pure().make_ckey_phone(guid, vid, platform, ts=ts,
+                                     encrypt_ver=encrypt_ver, **kw)
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"cKey 生成失败：python: {exc!r}") from exc
+    if key:
+        LAST_BACKEND = "python"
+        return key
+    raise RuntimeError("cKey 生成失败：python: 空结果")
 
 
 def make_ckey_tv(guid: str, vid: str = "", platform: str = PLATFORM_ANDROID,
                  ts: int | None = None, encrypt_ver: str = "4.2",
                  uin: str = "", **kw: Any) -> str:
-    """TV 端 cKey。注意：native(arm32) 引擎在本环境实测崩溃，纯 Python 是唯一可用路径。"""
+    """Generate a TV cKey using pure Python only."""
     global LAST_BACKEND
-    want = impl()
-    errs: list[str] = []
-    order = ["python"] if want in ("python", "auto") else (
-        ["native"] if want == "native" else ["python", "native"])
-    for backend in order:
-        try:
-            if backend == "python":
-                key = _pure().make_ckey_tv(guid, vid, platform, ts=ts,
-                                           encrypt_ver=encrypt_ver, **kw)
-            elif backend == "native":
-                nat = _native()
-                try:
-                    key = nat.make_ckey_tv(guid, vid, platform, ts=ts,
-                                           encrypt_ver=encrypt_ver)
-                except TypeError:
-                    key = nat.make_ckey_tv(guid, vid, platform)
-        except Exception as e:  # noqa: BLE001
-            errs.append(f"{backend}: {e!r}")
-            continue
-        if key:
-            LAST_BACKEND = backend
-            return key
-        errs.append(f"{backend}: 空结果")
-    raise RuntimeError("TV cKey 生成失败：" + "；".join(errs))
+    try:
+        key = _pure().make_ckey_tv(guid, vid, platform, ts=ts,
+                                  encrypt_ver=encrypt_ver, **kw)
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"TV cKey 生成失败：python: {exc!r}") from exc
+    if key:
+        LAST_BACKEND = "python"
+        return key
+    raise RuntimeError("TV cKey 生成失败：python: 空结果")
 
 
 def info() -> dict[str, Any]:
@@ -207,61 +151,27 @@ def make_ckey(guid: str, vid: str = "", platform: str = PLATFORM_ANDROID, *,
               encrypt_ver: str = DEFAULT_ENCRYPT_VER, qimei: str = "",
               app_ver: str | None = None, ts: int | None = None,
               uin: str = "", seed: int | None = None) -> str:
-    """**按 `encryptVer` 选腿**的统一入口（后端默认走这里）。
-
-    | encryptVer | 需要的 cKey | 本仓库实现 |
-    |---|---|---|
-    | `2.0` / `1.0` | `libckeygenerator` 族 | `ckey_pure.make_ckey_phone`（纯 Python） |
-    | `4.1` / `4.2` | `libqimei` 族（`--01…`） | `ckey_qimei_pure.gen_ckey`（纯 Python，需 vskey） |
-    | `5.1` | **第三种变体（本仓库无）** | 显式报错，不伪造 |
-    """
+    """Unified pure-Python cKey entry selected only by encryptVer."""
     global LAST_BACKEND
     ver = str(encrypt_ver or DEFAULT_ENCRYPT_VER).strip()
     if ver in UNAVAILABLE_VER:
         raise RuntimeError(
             "encryptVer=%s 需要第三种 cKey 变体：本仓库的两种族都被服务端拒绝"
-            "（libqimei→85.-12、libckeygenerator→85.-4）。详见 docs/40 §5.4。" % ver)
-    # 4.x 的 ckey_version 与原生腿共用同一个显式版本；未传时跟随系统设置。
+            "（libqimei→85.-12、libckeygenerator→85.-4）。详见 docs/40 §5.4。" % ver
+        )
     effective_app_ver = app_ver or _app_ver()
-    want = impl()
-    errs: list[str] = []
-    order = (["python"] if want == "python" else
-             ["native"] if want == "native" else ["python", "native"])
-    for backend in order:
-        try:
-            if backend == "python":
-                if ver in ("4.1", "4.2"):
-                    key = _pure42(guid, vid, platform, qimei, ts, effective_app_ver, seed)
-                else:
-                    key = _pure().make_ckey_phone(guid, vid, platform, ts=ts,
-                                                  encrypt_ver=ver, qimei=qimei)
-            elif backend == "native":
-                nat = _native()
-                if ver in ("4.1", "4.2"):
-                    from . import vskey
-
-                    props = vskey.get(platform) or {}
-                    from . import ckey_qimei as nq
-
-                    key = (nq.gen_ckey_raw(guid=guid, vid=vid, platform=platform,
-                                           qimei=qimei, cache_c=props.get("vskey") or "",
-                                           encrypt_ver=ver, ckey_version=effective_app_ver,
-                                           ts=int(ts or __import__("time").time())
-                                           ).get("ckey") or "")
-                else:
-                    fn = getattr(nat, "make_ckey_phone", None) or getattr(nat, "make_ckey")
-                    try:
-                        key = fn(guid, vid, platform, ts)
-                    except TypeError:
-                        key = fn(guid, vid, platform)
-        except Exception as e:  # noqa: BLE001
-            errs.append(f"{backend}: {e!r}")
-            continue
-        if key:
-            LAST_BACKEND = backend
-            return key
-        errs.append(f"{backend}: 空结果")
-    raise RuntimeError("cKey 生成失败（encryptVer=%s）：%s" % (ver, "；".join(errs)))
+    try:
+        if ver in ("4.1", "4.2"):
+            key = _pure42(guid, vid, platform, qimei, ts, effective_app_ver, seed)
+        else:
+            key = _pure().make_ckey_phone(guid, vid, platform, ts=ts,
+                                          encrypt_ver=ver, qimei=qimei)
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError("cKey 生成失败（encryptVer=%s）：python: %r" % (ver, exc)) from exc
+    if not key:
+        raise RuntimeError("cKey 生成失败（encryptVer=%s）：python: 空结果" % ver)
+    LAST_BACKEND = "python"
+    return key
 
 
 def verify_ckey(text: str, *, ttl: int = 300) -> dict[str, Any] | None:
